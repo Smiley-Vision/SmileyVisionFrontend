@@ -5,7 +5,7 @@ export const frameItemSchema = z.object({
     .string()
     .trim()
     .min(1, { error: 'Captura el prefijo SKU del armazón.' })
-    .max(12, { error: 'El prefijo SKU no puede superar los 12 caracteres.' }),
+    .max(20, { error: 'El prefijo SKU no puede superar los 20 caracteres.' }),
 })
 
 export type FrameItemFormValues = z.infer<typeof frameItemSchema>
