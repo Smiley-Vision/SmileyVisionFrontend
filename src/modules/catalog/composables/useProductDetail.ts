@@ -15,7 +15,8 @@ import {
   type FrameVariantData,
   buildFrameVariantData,
   isFrameOptionAvailable as checkFrameOptionAvailable,
-  findMatchingFrameItem,
+  findDefaultFrameItem,
+  findFrameItemWithOption,
 } from '@/modules/catalog/utils/frameVariants'
 import {
   buildLensSeries,
@@ -46,7 +47,7 @@ export function useProductDetail(productId: number) {
 
   const selectedLensSeriesQuantities = reactive<Record<string, number>>({})
   const selectedLensItemsBySeries = reactive<Record<string, number>>({})
-  const selectedFrameOptions = reactive<Record<string, string>>({})
+  const selectedFrameItemId = ref<number | null>(null)
 
   const currentCategory = computed<ProductCategory | null>(() => {
     if (!product.value) return null
@@ -69,10 +70,15 @@ export function useProductDetail(productId: number) {
       : { variations: [], items: [] },
   )
 
-  const selectedFrameItem = computed<ProductItem | null>(() => {
-    if (!isFrameProduct.value) return null
-    return findMatchingFrameItem(frameVariantData.value, selectedFrameOptions)
-  })
+  // The selection is an item, and its options derive from it, so it can never be a combination
+  // that doesn't exist.
+  const selectedFrameEntry = computed(
+    () =>
+      frameVariantData.value.items.find(({ item }) => item.id === selectedFrameItemId.value) ??
+      findDefaultFrameItem(frameVariantData.value),
+  )
+  const selectedFrameItem = computed(() => selectedFrameEntry.value?.item ?? null)
+  const selectedFrameOptions = computed(() => selectedFrameEntry.value?.configByVariation ?? {})
 
   const selectedStandardItem = computed<ProductItem | null>(() => {
     if (isLensProduct.value || isFrameProduct.value) return null
@@ -245,29 +251,21 @@ export function useProductDetail(productId: number) {
     return !selectedItem.value?.id || !purchaseAvailability.value.isAvailable
   })
 
-  function initializeFrameSelectors() {
-    if (!isFrameProduct.value || frameVariantData.value.variations.length === 0) return
-
-    for (const variation of frameVariantData.value.variations) {
-      if (!selectedFrameOptions[variation.name]) {
-        selectedFrameOptions[variation.name] = variation.options[0] ?? ''
-      }
-    }
-  }
-
   function selectFrameOption(variationName: string, optionValue: string) {
-    const variation = frameVariantData.value.variations.find(
-      (entry) => entry.name === variationName,
+    const entry = findFrameItemWithOption(
+      frameVariantData.value,
+      selectedFrameOptions.value,
+      variationName,
+      optionValue,
     )
-    if (variation && variation.options.length === 1) return
 
-    selectedFrameOptions[variationName] = optionValue
+    if (entry) selectedFrameItemId.value = entry.item.id
   }
 
   function isFrameOptionAvailable(variationName: string, optionValue: string): boolean {
     return checkFrameOptionAvailable(
       frameVariantData.value,
-      selectedFrameOptions,
+      selectedFrameOptions.value,
       variationName,
       optionValue,
     )
@@ -285,7 +283,6 @@ export function useProductDetail(productId: number) {
     setLensSeriesQuantity(seriesKey, Number(selectedLensSeriesQuantities[seriesKey] ?? 0) - 1)
   }
 
-  watch(frameVariantData, () => initializeFrameSelectors(), { immediate: true })
   watch(lensSeries, () => initializeLensSelectors(), { immediate: true })
 
   async function load() {
@@ -405,7 +402,7 @@ export function useProductDetail(productId: number) {
           image_path: displayImage.value,
           stock: item.stock,
           variation_options: isFrameProduct.value
-            ? Object.entries(selectedFrameOptions).map(([variation_name, option_value]) => ({
+            ? Object.entries(selectedFrameOptions.value).map(([variation_name, option_value]) => ({
                 variation_id: null,
                 variation_name,
                 option_id: null,
