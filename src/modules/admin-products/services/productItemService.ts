@@ -30,6 +30,7 @@ interface LensBatchPayload {
   cylinderMin: number
   cylinderMax: number
   image?: File | null
+  variationOptionIds?: number[]
 }
 
 interface LensBatchResult {
@@ -66,6 +67,8 @@ export async function createLensBatchService(payload: LensBatchPayload) {
   if (payload.image) {
     formData.append('image', payload.image)
   }
+
+  payload.variationOptionIds?.forEach((id) => formData.append('variation_option_ids[]', String(id)))
 
   return (await smileyApi.post<LensBatchResponse>('/product-items/lenses', formData)).data
 }

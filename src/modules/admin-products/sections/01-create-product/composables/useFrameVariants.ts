@@ -1,4 +1,4 @@
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
 import type { Variation, VariationOption } from '@/modules/admin-products/interfaces/Variation'
@@ -6,9 +6,9 @@ import type { Variation, VariationOption } from '@/modules/admin-products/interf
 import { frameVariantRowSchema } from '../schemas/frameVariantRowSchema'
 
 export interface FrameVariantCombination {
-  index: number
-  colorOption: VariationOption
-  materialOption: VariationOption
+  /** Identifies the combination by its option ids, so its row survives changes in the others. */
+  key: string
+  options: VariationOption[]
   sku: string
 }
 
@@ -21,7 +21,7 @@ export interface FrameVariantRowState {
 /** What `CreateFrameItemFields` exposes to the form that submits it. */
 export interface FrameFieldsHandle {
   combinations: FrameVariantCombination[]
-  rows: Record<number, FrameVariantRowState>
+  rows: Record<string, FrameVariantRowState>
   validateRows: () => string[]
 }
 
@@ -29,80 +29,85 @@ function buildFrameSku(prefix: string, index: number): string {
   return `${prefix.trim().toUpperCase()}-${index + 1}`
 }
 
+/**
+ * The frame items to create: every combination of the selected attribute values, minus the ones
+ * the admin removed. SKUs are numbered over the remaining items, so they have no gaps.
+ */
 export function useFrameVariants(
-  frameVariations: Ref<Variation[]>,
-  colorOptionIds: Ref<number[]>,
-  materialOptionIds: Ref<number[]>,
+  variations: Ref<Variation[]>,
+  selectedOptionIds: Ref<Record<number, number[]>>,
   skuPrefix: Ref<string>,
 ) {
-  const colorOptions = computed(
-    () =>
-      frameVariations.value.find((variation) => variation.name === 'Color')?.variation_options ??
-      [],
-  )
-  const materialOptions = computed(
-    () =>
-      frameVariations.value.find((variation) => variation.name === 'Material')?.variation_options ??
-      [],
-  )
+  const rows = reactive<Record<string, FrameVariantRowState>>({})
+  const removedKeys = ref<Set<string>>(new Set())
 
-  const rows = reactive<Record<number, FrameVariantRowState>>({})
+  const proposals = computed(() => {
+    if (variations.value.length === 0) return []
 
-  const combinations = computed<FrameVariantCombination[]>(() => {
-    const selectedColors = colorOptions.value.filter((option) =>
-      colorOptionIds.value.includes(option.id),
-    )
-    const selectedMaterials = materialOptions.value.filter((option) =>
-      materialOptionIds.value.includes(option.id),
+    const optionSets = variations.value.reduce<VariationOption[][]>(
+      (partials, variation) => {
+        const selected = variation.variation_options.filter((option) =>
+          selectedOptionIds.value[variation.id]?.includes(option.id),
+        )
+
+        return partials.flatMap((partial) => selected.map((option) => [...partial, option]))
+      },
+      [[]],
     )
 
-    const result: FrameVariantCombination[] = []
-    let index = 0
-
-    for (const colorOption of selectedColors) {
-      for (const materialOption of selectedMaterials) {
-        result.push({
-          index,
-          colorOption,
-          materialOption,
-          sku: buildFrameSku(skuPrefix.value, index),
-        })
-        index += 1
-      }
-    }
-
-    return result
+    return optionSets.map((options) => ({
+      key: options.map((option) => option.id).join('-'),
+      options,
+    }))
   })
+
+  const combinations = computed<FrameVariantCombination[]>(() =>
+    proposals.value
+      .filter(({ key }) => !removedKeys.value.has(key))
+      .map((proposal, index) => ({ ...proposal, sku: buildFrameSku(skuPrefix.value, index) })),
+  )
+
+  const removedCount = computed(() => proposals.value.length - combinations.value.length)
 
   function revokeRowPreview(row?: FrameVariantRowState) {
     if (row?.previewUrl) URL.revokeObjectURL(row.previewUrl)
   }
 
   watch(
-    combinations,
-    (newCombinations) => {
-      const validIndexes = new Set(newCombinations.map((combination) => combination.index))
+    proposals,
+    (newProposals) => {
+      const validKeys = new Set(newProposals.map(({ key }) => key))
 
       Object.keys(rows).forEach((key) => {
-        const index = Number(key)
-
-        if (!validIndexes.has(index)) {
-          revokeRowPreview(rows[index])
-          delete rows[index]
+        if (!validKeys.has(key)) {
+          revokeRowPreview(rows[key])
+          delete rows[key]
         }
       })
 
-      newCombinations.forEach((combination) => {
-        if (!rows[combination.index]) {
-          rows[combination.index] = { price: 0, image: null, previewUrl: null }
+      removedKeys.value = new Set([...removedKeys.value].filter((key) => validKeys.has(key)))
+
+      newProposals.forEach(({ key }) => {
+        if (!rows[key]) {
+          rows[key] = { price: 0, image: null, previewUrl: null }
         }
       })
     },
     { immediate: true },
   )
 
-  function setVariantImage(index: number, file: File) {
-    const row = rows[index]
+  function removeCombination(key: string) {
+    if (combinations.value.length <= 1) return
+
+    removedKeys.value = new Set([...removedKeys.value, key])
+  }
+
+  function restoreCombinations() {
+    removedKeys.value = new Set()
+  }
+
+  function setVariantImage(key: string, file: File) {
+    const row = rows[key]
 
     if (!row) return
 
@@ -111,8 +116,8 @@ export function useFrameVariants(
     row.previewUrl = URL.createObjectURL(file)
   }
 
-  function clearVariantImage(index: number) {
-    const row = rows[index]
+  function clearVariantImage(key: string) {
+    const row = rows[key]
 
     if (!row) return
 
@@ -122,41 +127,24 @@ export function useFrameVariants(
   }
 
   function validateRows(): string[] {
-    const errors: string[] = []
-
     if (combinations.value.length === 0) {
-      errors.push('Selecciona, al menos, una combinación de color y material.')
-      return errors
+      return ['Debe haber, al menos, una variante a crear.']
     }
 
-    combinations.value.forEach((combination) => {
-      const result = frameVariantRowSchema.safeParse(rows[combination.index])
-
-      if (!result.success) {
-        errors.push(`Variante ${combination.sku}: revisa el precio capturado.`)
-      }
-    })
-
-    return errors
-  }
-
-  function reset() {
-    Object.keys(rows).forEach((key) => {
-      const index = Number(key)
-
-      revokeRowPreview(rows[index])
-      delete rows[index]
-    })
+    return combinations.value
+      .filter(({ key }) => !frameVariantRowSchema.safeParse(rows[key]).success)
+      .map(({ sku }) => `Variante ${sku}: revisa el precio capturado.`)
   }
 
   return {
-    colorOptions,
-    materialOptions,
+    proposals,
     combinations,
+    removedCount,
     rows,
+    removeCombination,
+    restoreCombinations,
     setVariantImage,
     clearVariantImage,
     validateRows,
-    reset,
   }
 }

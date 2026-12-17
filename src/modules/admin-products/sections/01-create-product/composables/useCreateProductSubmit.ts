@@ -27,15 +27,18 @@ interface BaseProductValues {
 interface EquipmentSubmitValues {
   sku: string
   price: number
+  variationOptionIds: number[]
 }
 
 interface FrameSubmitValues {
   combinations: FrameVariantCombination[]
-  rows: Record<number, FrameVariantRowState>
+  rows: Record<string, FrameVariantRowState>
 }
 
 interface LensSubmitValues {
   series: LensSeriesRow[]
+  /** Extra attributes shared by every series (sphere and cylinder come from the ranges). */
+  variationOptionIds: number[]
 }
 
 interface SubmitParams {
@@ -98,6 +101,7 @@ export function useCreateProductSubmit() {
               params.equipment.sku,
               params.equipment.price,
               params.base.image,
+              params.equipment.variationOptionIds,
             ),
           )
 
@@ -106,7 +110,7 @@ export function useCreateProductSubmit() {
 
         if (params.category === 'armazones' && params.frame) {
           for (const combination of params.frame.combinations) {
-            const row = params.frame.rows[combination.index]
+            const row = params.frame.rows[combination.key]
 
             await createFrameItemService(
               buildItemFormData(
@@ -114,7 +118,7 @@ export function useCreateProductSubmit() {
                 combination.sku,
                 row.price,
                 row.image ?? params.base.image,
-                [combination.colorOption.id, combination.materialOption.id],
+                combination.options.map((option) => option.id),
               ),
             )
           }
@@ -135,6 +139,7 @@ export function useCreateProductSubmit() {
               cylinderMin: row.cylinderMin,
               cylinderMax: row.cylinderMax,
               image: row.image,
+              variationOptionIds: params.lens.variationOptionIds,
             })
 
             created += result.data.created_count

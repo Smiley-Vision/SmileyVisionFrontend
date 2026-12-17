@@ -12,6 +12,12 @@ import { useAppToast } from '@/modules/core/composables/useAppToast'
 import { equipmentItemSchema } from '../schemas/equipmentItemSchema'
 import { frameItemSchema } from '../schemas/frameItemSchema'
 import { productBaseSchema } from '../schemas/productBaseSchema'
+import {
+  allowsMultipleValues,
+  attributeFieldName,
+  buildAttributesShape,
+  getAttributeVariations,
+} from '../utils/productAttributes'
 import { useCreateProductSubmit } from './useCreateProductSubmit'
 import type { FrameFieldsHandle } from './useFrameVariants'
 import { useLensSeries } from './useLensSeries'
@@ -52,7 +58,12 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
     }),
   )
 
-  const schema = computed(() => {
+  const attributeVariations = computed(() =>
+    getAttributeVariations(selectedTypeSlug.value, catalog.productVariations.value),
+  )
+  const hasMultipleAttributeValues = computed(() => allowsMultipleValues(selectedTypeSlug.value))
+
+  const typeSchema = computed(() => {
     if (selectedTypeSlug.value === 'equipos') {
       return productBaseSchema.extend(equipmentItemSchema.shape)
     }
@@ -64,7 +75,13 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
     return productBaseSchema
   })
 
-  const resolver = computed(() => zodResolver(schema.value as z.ZodType))
+  const resolver = computed(() =>
+    zodResolver(
+      typeSchema.value.extend(
+        buildAttributesShape(attributeVariations.value, hasMultipleAttributeValues.value),
+      ) as z.ZodType,
+    ),
+  )
 
   const initialValues = computed(() => {
     const base = {
@@ -80,7 +97,7 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
     }
 
     if (selectedTypeSlug.value === 'armazones') {
-      return { ...base, sku_prefix: '', color_option_ids: [], material_option_ids: [] }
+      return { ...base, sku_prefix: '' }
     }
 
     return base
@@ -95,10 +112,13 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
     if (!category) return
 
     catalog.loadSuppliersForCategory(category.id)
+    catalog.loadProductVariations(category.id)
+  }
 
-    if (slug === 'armazones') {
-      catalog.loadFrameVariations(category.id)
-    }
+  function retryLoadAttributes() {
+    const category = catalog.findCategoryBySlug(selectedTypeSlug.value || 'equipos')
+
+    if (category) catalog.loadProductVariations(category.id)
   }
 
   /** Validates the parts the PrimeVue form doesn't track; returns false (and warns) on error. */
@@ -126,6 +146,9 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
 
     const type = selectedTypeSlug.value
     const values = event.values as Record<string, unknown>
+    const variationOptionIds = attributeVariations.value.flatMap(
+      ({ id }) => values[attributeFieldName(id)] as number | number[],
+    )
 
     const success = await submit({
       category: type,
@@ -138,13 +161,13 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
       },
       equipment:
         type === 'equipos'
-          ? { sku: values.sku as string, price: values.price as number }
+          ? { sku: values.sku as string, price: values.price as number, variationOptionIds }
           : undefined,
       frame:
         type === 'armazones' && frameFields.value
           ? { combinations: frameFields.value.combinations, rows: frameFields.value.rows }
           : undefined,
-      lens: type === 'micas' ? { series: lensSeries.series } : undefined,
+      lens: type === 'micas' ? { series: lensSeries.series, variationOptionIds } : undefined,
     })
 
     if (success) {
@@ -161,7 +184,10 @@ export function useCreateProductForm(frameFields: Ref<FrameFieldsHandle | null>)
     typeCards,
     resolver,
     initialValues,
+    attributeVariations,
+    hasMultipleAttributeValues,
     selectProductType,
+    retryLoadAttributes,
     handleSubmit,
   }
 }

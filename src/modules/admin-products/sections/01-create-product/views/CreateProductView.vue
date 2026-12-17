@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Form, FormField } from '@primevue/forms'
 import Button from 'primevue/button'
+import Message from 'primevue/message'
 import { onMounted, ref } from 'vue'
 
 import CreateEquipmentItemFields from '../components/CreateEquipmentItemFields.vue'
 import CreateFrameItemFields from '../components/CreateFrameItemFields.vue'
 import CreateLensSeriesList from '../components/CreateLensSeriesList.vue'
+import CreateProductAttributesSection from '../components/CreateProductAttributesSection.vue'
 import CreateProductBaseFields from '../components/CreateProductBaseFields.vue'
 import CreateProductCategoryPicker from '../components/CreateProductCategoryPicker.vue'
 import { useCreateProductForm } from '../composables/useCreateProductForm'
@@ -22,7 +24,10 @@ const {
   typeCards,
   resolver,
   initialValues,
+  attributeVariations,
+  hasMultipleAttributeValues,
   selectProductType,
+  retryLoadAttributes,
   handleSubmit,
 } = useCreateProductForm(frameFieldsRef)
 
@@ -82,12 +87,27 @@ onMounted(catalog.loadCategories)
             :is-lens-category="selectedTypeSlug === 'micas'"
           />
 
+          <div v-if="catalog.isLoadingVariations.value" class="text-slate-600">
+            <i class="pi pi-spinner-dotted animate-spin"></i> Cargando atributos...
+          </div>
+          <div v-else-if="catalog.hasVariationsError.value" class="flex items-center gap-4">
+            <Message severity="error" class="flex-1">
+              No se pudieron cargar los atributos de esta categoría.
+            </Message>
+            <Button label="Reintentar" @click="retryLoadAttributes" />
+          </div>
+          <CreateProductAttributesSection
+            v-else-if="attributeVariations.length > 0"
+            :variations="attributeVariations"
+            :multiple="hasMultipleAttributeValues"
+          />
+
           <CreateEquipmentItemFields v-if="selectedTypeSlug === 'equipos'" />
 
           <CreateFrameItemFields
             v-if="selectedTypeSlug === 'armazones'"
             ref="frameFieldsRef"
-            :frame-variations="catalog.frameVariations.value"
+            :variations="attributeVariations"
             :base-image-preview-url="baseFieldsRef?.previewUrl ?? null"
           />
 
@@ -103,7 +123,13 @@ onMounted(catalog.loadCategories)
             @clear-image="lensSeries.clearSeriesImage"
           />
 
-          <Button type="submit" label="Crear producto" :loading="isSubmitting" size="large" />
+          <Button
+            type="submit"
+            label="Crear producto"
+            :loading="isSubmitting"
+            :disabled="catalog.isLoadingVariations.value || catalog.hasVariationsError.value"
+            size="large"
+          />
         </Form>
       </template>
     </div>

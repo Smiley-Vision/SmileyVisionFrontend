@@ -3,13 +3,13 @@ import { FormField } from '@primevue/forms'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
-import MultiSelect from 'primevue/multiselect'
 import { computed, inject } from 'vue'
 
 import ImagePickerButton from '@/modules/admin-products/components/ImagePickerButton.vue'
 import type { Variation } from '@/modules/admin-products/interfaces/Variation'
 
 import { useFrameVariants } from '../composables/useFrameVariants'
+import { attributeFieldName } from '../utils/productAttributes'
 
 interface PrimeVueFormFieldState {
   value: unknown
@@ -20,30 +20,34 @@ interface PrimeVueFormInstance {
 }
 
 const props = defineProps<{
-  frameVariations: Variation[]
+  variations: Variation[]
   baseImagePreviewUrl: string | null
 }>()
 
 const pcForm = inject<PrimeVueFormInstance>('$pcForm')
 
-const frameVariationsRef = computed(() => props.frameVariations)
+const variationsRef = computed(() => props.variations)
 const skuPrefix = computed(() => (pcForm?.getFieldState('sku_prefix')?.value as string) ?? '')
-const colorOptionIds = computed(
-  () => (pcForm?.getFieldState('color_option_ids')?.value as number[]) ?? [],
-)
-const materialOptionIds = computed(
-  () => (pcForm?.getFieldState('material_option_ids')?.value as number[]) ?? [],
+const selectedOptionIds = computed(() =>
+  Object.fromEntries(
+    props.variations.map(({ id }) => [
+      id,
+      (pcForm?.getFieldState(attributeFieldName(id))?.value as number[] | null | undefined) ?? [],
+    ]),
+  ),
 )
 
 const {
-  colorOptions,
-  materialOptions,
+  proposals,
   combinations,
+  removedCount,
   rows,
+  removeCombination,
+  restoreCombinations,
   setVariantImage,
   clearVariantImage,
   validateRows,
-} = useFrameVariants(frameVariationsRef, colorOptionIds, materialOptionIds, skuPrefix)
+} = useFrameVariants(variationsRef, selectedOptionIds, skuPrefix)
 
 defineExpose({ combinations, rows, validateRows })
 </script>
@@ -58,73 +62,66 @@ defineExpose({ combinations, rows, validateRows })
       }}</Message>
     </FormField>
 
-    <div class="grid md:grid-cols-2 grid-cols-1 gap-4">
-      <FormField v-slot="$field" name="color_option_ids" class="flex flex-col gap-1">
-        <label class="font-medium text-sky-700">Colores</label>
-        <MultiSelect
-          :options="colorOptions"
-          option-label="value"
-          option-value="id"
-          display="chip"
-          placeholder="Selecciona los colores"
-          fluid
-        />
-        <Message v-if="$field.invalid" severity="error" size="small">{{
-          $field.error?.message
-        }}</Message>
-      </FormField>
-
-      <FormField v-slot="$field" name="material_option_ids" class="flex flex-col gap-1">
-        <label class="font-medium text-sky-700">Materiales</label>
-        <MultiSelect
-          :options="materialOptions"
-          option-label="value"
-          option-value="id"
-          display="chip"
-          placeholder="Selecciona los materiales"
-          fluid
-        />
-        <Message v-if="$field.invalid" severity="error" size="small">{{
-          $field.error?.message
-        }}</Message>
-      </FormField>
-    </div>
-
-    <div v-if="combinations.length > 0" class="rounded-xl border border-sky-200 bg-sky-50 p-4">
-      <div class="mb-3 font-bold text-sky-800">Variantes a crear: {{ combinations.length }}</div>
+    <div v-if="proposals.length > 0" class="rounded-xl border border-sky-200 bg-sky-50 p-4">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="font-bold text-sky-800">
+          Variantes a crear: {{ combinations.length }}
+          <span v-if="removedCount > 0" class="font-medium text-slate-600"
+            >de {{ proposals.length }} posibles</span
+          >
+        </div>
+        <button
+          v-if="removedCount > 0"
+          type="button"
+          class="text-sm font-semibold text-sky-700 underline"
+          @click="restoreCombinations"
+        >
+          Restaurar quitadas ({{ removedCount }})
+        </button>
+      </div>
       <div class="flex flex-col gap-3">
         <div
           v-for="combination in combinations"
-          :key="combination.sku"
-          class="grid items-center gap-3 rounded-lg border border-sky-100 bg-white p-3 md:grid-cols-[8rem_1fr_10rem_8rem]"
+          :key="combination.key"
+          class="grid items-center gap-3 rounded-lg border border-sky-100 bg-white p-3 md:grid-cols-[8rem_1fr_10rem_8rem_auto]"
         >
           <div class="font-bold text-sky-800">{{ combination.sku }}</div>
           <div class="font-medium text-slate-600">
-            {{ combination.colorOption.value }} / {{ combination.materialOption.value }}
+            {{ combination.options.map((option) => option.value).join(' / ') }}
           </div>
           <InputNumber
-            v-model="rows[combination.index].price"
+            v-model="rows[combination.key].price"
             mode="currency"
             currency="MXN"
             locale="es-MX"
             :min="0"
             placeholder="Precio"
+            fluid
           />
           <div class="flex flex-col items-center gap-1">
             <ImagePickerButton
               size="sm"
-              :preview-url="rows[combination.index].previewUrl ?? baseImagePreviewUrl"
-              @select="(file) => setVariantImage(combination.index, file)"
+              :preview-url="rows[combination.key].previewUrl ?? baseImagePreviewUrl"
+              @select="(file) => setVariantImage(combination.key, file)"
             />
             <button
-              v-if="rows[combination.index].previewUrl"
+              v-if="rows[combination.key].previewUrl"
               type="button"
               class="text-xs font-semibold text-sky-700 underline"
-              @click="clearVariantImage(combination.index)"
+              @click="clearVariantImage(combination.key)"
             >
               Usar imagen del producto
             </button>
           </div>
+          <button
+            type="button"
+            class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+            :disabled="combinations.length <= 1"
+            :aria-label="`Quitar variante ${combination.sku}`"
+            @click="removeCombination(combination.key)"
+          >
+            Quitar
+          </button>
         </div>
       </div>
     </div>

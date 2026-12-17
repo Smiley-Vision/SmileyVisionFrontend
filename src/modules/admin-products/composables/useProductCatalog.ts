@@ -19,11 +19,12 @@ export function useProductCatalog() {
 
   const categories = ref<ProductCategory[]>([])
   const suppliers = ref<Supplier[]>([])
-  const frameVariations = ref<Variation[]>([])
+  const productVariations = ref<Variation[]>([])
 
   const isLoadingCategories = ref(true)
   const isLoadingSuppliers = ref(false)
   const isLoadingVariations = ref(false)
+  const hasVariationsError = ref(false)
   const hasError = ref(false)
 
   async function loadCategories() {
@@ -61,29 +62,39 @@ export function useProductCatalog() {
     }
   }
 
-  async function loadFrameVariations(categoryId: number) {
+  let latestVariationsRequest = 0
+
+  /** Only the latest request counts, so a slow response can't show another category's variations. */
+  async function loadProductVariations(categoryId: number) {
+    latestVariationsRequest += 1
+    const request = latestVariationsRequest
+
     isLoadingVariations.value = true
-    frameVariations.value = []
+    hasVariationsError.value = false
+    productVariations.value = []
 
     try {
       const response = await getVariationsByCategoryService(categoryId)
-      frameVariations.value = response.data
+      if (request === latestVariationsRequest) productVariations.value = response.data
+    } catch {
+      if (request === latestVariationsRequest) hasVariationsError.value = true
     } finally {
-      isLoadingVariations.value = false
+      if (request === latestVariationsRequest) isLoadingVariations.value = false
     }
   }
 
   return {
     categories,
     suppliers,
-    frameVariations,
+    productVariations,
     isLoadingCategories,
     isLoadingSuppliers,
     isLoadingVariations,
+    hasVariationsError,
     hasError,
     loadCategories,
     findCategoryBySlug,
     loadSuppliersForCategory,
-    loadFrameVariations,
+    loadProductVariations,
   }
 }
