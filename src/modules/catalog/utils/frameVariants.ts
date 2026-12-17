@@ -71,15 +71,14 @@ export function buildFrameVariantData(
   return { variations, items: entries }
 }
 
+/** Whether some item has the option together with the rest of the current selection. */
 export function isFrameOptionAvailable(
   frameVariantData: FrameVariantData,
   selectedOptions: Record<string, string>,
   variationName: string,
   optionValue: string,
 ): boolean {
-  const otherSelections = Object.entries(selectedOptions).filter(
-    ([name]) => name !== variationName,
-  )
+  const otherSelections = Object.entries(selectedOptions).filter(([name]) => name !== variationName)
 
   return frameVariantData.items.some(
     (entry) =>
@@ -88,19 +87,40 @@ export function isFrameOptionAvailable(
   )
 }
 
-export function findMatchingFrameItem(
+function hasStock(entry: FrameItemEntry): boolean {
+  return Number(entry.item.stock ?? 0) > 0
+}
+
+/** The item a product page opens on: the first one that can be bought, if any. */
+export function findDefaultFrameItem(frameVariantData: FrameVariantData): FrameItemEntry | null {
+  return frameVariantData.items.find(hasStock) ?? frameVariantData.items[0] ?? null
+}
+
+/**
+ * The item to switch to when an option is chosen. Not every combination exists, so it may have to
+ * change other options: it keeps the current ones giving priority to the variations displayed
+ * first, and then prefers items in stock. That priority is what makes every item reachable, by
+ * choosing its options in display order.
+ */
+export function findFrameItemWithOption(
   frameVariantData: FrameVariantData,
   selectedOptions: Record<string, string>,
-): ProductItem | null {
-  const selectedEntries = Object.entries(selectedOptions)
-
-  if (selectedEntries.length === 0) {
-    return frameVariantData.items[0]?.item ?? null
-  }
-
-  const match = frameVariantData.items.find((entry) =>
-    selectedEntries.every(([name, value]) => entry.configByVariation[name] === value),
+  variationName: string,
+  optionValue: string,
+): FrameItemEntry | null {
+  let candidates = frameVariantData.items.filter(
+    (entry) => entry.configByVariation[variationName] === optionValue,
   )
 
-  return match?.item ?? null
+  for (const { name } of frameVariantData.variations) {
+    if (name === variationName) continue
+
+    const keepingOption = candidates.filter(
+      (entry) => entry.configByVariation[name] === selectedOptions[name],
+    )
+
+    if (keepingOption.length > 0) candidates = keepingOption
+  }
+
+  return candidates.find(hasStock) ?? candidates[0] ?? null
 }

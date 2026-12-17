@@ -17,7 +17,7 @@ npm run format:check          # prettier --check .
 npm test                     # vitest
 ```
 
-There are currently no test files in the repo despite `vitest` being configured — `npm test` will report no tests found until some are added.
+Unit tests live next to the code they cover as `*.test.ts` (e.g. `catalog/utils/frameVariants.test.ts`); coverage is minimal so far.
 
 ### Environment
 
@@ -50,8 +50,7 @@ src/
     auth/                     # login
     registration/              # signup application flow (request -> admin review -> account creation)
     catalog/                    # public product browsing
-    admin-products/               # admin CRUD for products/lenses/frames/equipment
-    inventory/                     # admin per-branch stock management
+    admin-products/               # admin product management, split into sections/NN-name (create, edit, inventory)
     orders/                          # cart checkout, order lifecycle, admin/driver order views
     user/                             # customer profile, addresses, cart
 ```
@@ -61,6 +60,7 @@ src/
 - Business/API logic belongs in each module's `services/` and `composables/`; `views`/`pages` (and top-level components) should stay focused on rendering and wiring.
 - Cross-module imports are the exception, not the rule (e.g. most modules import `core/stores/auth` and `core/api/smileyApi`, but modules generally shouldn't reach into each other's internals).
 - Routes for a domain live in `router/modules/<domain>.routes.ts` and are spread into `router/index.ts`.
+- `admin-products` is organized by admin section (`sections/01-create-product`, `02-edit-product`, `03-manage-inventory`), each with its own `views/`, `components/`, `composables/`, etc.; only code used by 2+ sections lives at the module root. Follow `src/modules/admin-products/README.md` when adding a section.
 
 ### Routing & auth guards
 

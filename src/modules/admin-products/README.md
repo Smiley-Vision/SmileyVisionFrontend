@@ -1,0 +1,50 @@
+# admin-products
+
+Administración de productos. `views/ManageProductsView.vue` es el hub: muestra una tarjeta por
+sección. Cada acción del administrador vive en su propia carpeta bajo `sections/`.
+
+```
+admin-products/
+  views/
+    ManageProductsView.vue     # hub; la ÚNICA vista a nivel de módulo
+  components/                  # compartidos por 2+ secciones
+    ProductSearchPanel.vue     #   búsqueda + paginación; cada sección pinta sus tarjetas por slot
+    ProductSearchCard.vue      #   tarjeta de producto (link con `to`, botón sin él)
+    ProductItemSelector.vue    #   grid de ítems / series de mica a seleccionar
+    ImagePickerButton.vue
+    AdminProductActionIcon.vue
+  composables/                 # compartidos por 2+ secciones
+    useProductCatalog.ts       #   categorías, proveedores, variaciones
+    useAdminProductSearch.ts   #   estado de ProductSearchPanel
+    useProductItems.ts         #   carga un producto con sus ítems y la selección actual
+  services/  interfaces/       # API y tipos del dominio producto, compartidos
+  sections/
+    01-create-product/         # /admin/products/create, /create/lenses-batch
+    02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
+    03-manage-inventory/       # /admin/products/availability, /availability/:id
+```
+
+## Reglas
+
+1. **Una sección = una carpeta `NN-nombre`** bajo `sections/`. El número fija el orden y coincide
+   con el orden de las tarjetas del hub.
+2. Dentro de una sección, las mismas subcarpetas que un módulo, solo las que necesite:
+   `views/`, `components/`, `composables/`, `schemas/`, `services/`, `interfaces/`, `utils/`.
+3. **Las vistas solo renderizan y conectan.** El estado y la lógica van en un composable de la
+   sección (`useCreateProductForm`, `useEditProductItems`, `useProductInventory`...). Si una vista
+   pasa de ~150 líneas, separa bloques en `components/`.
+4. **Imports:** dentro de la propia sección, relativos (`../composables/...`); hacia lo compartido,
+   absolutos (`@/modules/admin-products/...`). Una sección **no** importa de otra sección.
+5. **Algo pasa a lo compartido** (`admin-products/components|composables|...`) cuando lo usan dos
+   o más secciones, y no antes.
+6. **Nada de vistas "multimodo"** controladas por props de ruta. Si dos secciones comparten UI, se
+   extrae un componente con slots/eventos y cada sección tiene su propia vista.
+
+## Agregar una sección
+
+1. Crear `sections/04-<nombre>/views/<Nombre>View.vue` (y lo demás que necesite).
+2. Registrar sus rutas en `src/router/modules/adminProducts.routes.ts`, en un bloque
+   `// 04 · ...`. **El `name` debe empezar con `admin-products-`**: el guard global protege como
+   admin toda ruta cuyo nombre empiece con `admin`.
+3. Agregar su tarjeta a `sections` en `views/ManageProductsView.vue` (y su ícono en
+   `AdminProductActionIcon.vue`).

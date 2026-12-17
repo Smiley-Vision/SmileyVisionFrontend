@@ -1,6 +1,5 @@
-import smileyApi from '@/modules/core/api/smileyApi'
-
 import type { Product } from '@/modules/admin-products/interfaces/Product'
+import smileyApi from '@/modules/core/api/smileyApi'
 
 interface CreateProductResponse {
   message: string

@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import AdminProductActionIcon from '../components/AdminProductActionIcon.vue'
+import AdminProductActionIcon, {
+  type AdminProductActionVariant,
+} from '../components/AdminProductActionIcon.vue'
 
-const actions = [
-  { label: 'Crear producto', route: 'create', variant: 'create' },
-  { label: 'Editar producto', route: 'modify', variant: 'modify' },
-  { label: 'Inventario', route: 'availability', variant: 'availability' },
+/**
+ * Entry point of the admin's product management. One card per section under `sections/`, in
+ * the same order as the folders; each `routeName` is the section's entry route.
+ */
+const sections: { label: string; routeName: string; icon: AdminProductActionVariant }[] = [
+  { label: 'Crear producto', routeName: 'admin-products-create', icon: 'create' },
+  { label: 'Editar producto', routeName: 'admin-products-modify', icon: 'modify' },
+  { label: 'Inventario', routeName: 'admin-products-availability', icon: 'availability' },
 ]
 </script>
 
@@ -24,18 +30,18 @@ const actions = [
     <div
       class="flex sm:flex-row xl:gap-x-36 lg:gap-x-22 sm:gap-x-20 flex-col gap-y-12 max-w-full mx-auto my-auto pt-4"
     >
-      <div v-for="action in actions" :key="action.route" class="min-w-2xl rounded-xl">
+      <div v-for="section in sections" :key="section.routeName" class="min-w-2xl rounded-xl">
         <div class="flex flex-col items-center gap-y-4 max-w-sm max-h-sm">
           <RouterLink
-            :to="{ name: `admin-products-${action.route}` }"
+            :to="{ name: section.routeName }"
             class="lg:size-52 size-36 border-solid border-4 border-sky-600 rounded-xl shadow-lg p-6 bg-white/80 hover:shadow-2xl transform transition duration-200 hover:scale-105"
           >
-            <AdminProductActionIcon :variant="action.variant" />
+            <AdminProductActionIcon :variant="section.icon" />
           </RouterLink>
           <div
             class="font-semibold items-center lg:text-3xl md:text-2xl text-xl text-sky-800 text-center"
           >
-            {{ action.label }}
+            {{ section.label }}
           </div>
         </div>
       </div>

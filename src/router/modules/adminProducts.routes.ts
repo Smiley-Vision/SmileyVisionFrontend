@@ -1,10 +1,25 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+// Every route name here must keep the `admin-products-` prefix: the global guard in
+// router/index.ts requires an authenticated admin for any route whose name starts with `admin`.
+
 const ManageProductsView = () => import('@/modules/admin-products/views/ManageProductsView.vue')
-const CreateProductForm = () => import('@/modules/admin-products/views/CreateProductForm.vue')
-const CreateLensBatchForm = () => import('@/modules/admin-products/views/CreateLensBatchForm.vue')
-const AdminProductSearchView = () =>
-  import('@/modules/admin-products/views/AdminProductSearchView.vue')
+
+// 01 · Create product
+const CreateProductView = () =>
+  import('@/modules/admin-products/sections/01-create-product/views/CreateProductView.vue')
+const CreateLensBatchView = () =>
+  import('@/modules/admin-products/sections/01-create-product/views/CreateLensBatchView.vue')
+
+// 02 · Edit product
+const EditProductView = () =>
+  import('@/modules/admin-products/sections/02-edit-product/views/EditProductView.vue')
+
+// 03 · Manage inventory
+const InventorySearchView = () =>
+  import('@/modules/admin-products/sections/03-manage-inventory/views/InventorySearchView.vue')
+const ProductInventoryView = () =>
+  import('@/modules/admin-products/sections/03-manage-inventory/views/ProductInventoryView.vue')
 
 export const adminProductsRoutes: RouteRecordRaw[] = [
   {
@@ -12,24 +27,35 @@ export const adminProductsRoutes: RouteRecordRaw[] = [
     name: 'admin-products',
     component: ManageProductsView,
   },
+
+  // 01 · Create product
   {
     path: '/admin/products/create',
     name: 'admin-products-create',
-    component: CreateProductForm,
+    component: CreateProductView,
   },
   {
     path: '/admin/products/create/lenses-batch',
     name: 'admin-products-create-lenses-batch',
-    component: CreateLensBatchForm,
+    component: CreateLensBatchView,
   },
+
+  // 02 · Edit product (`?edit=<id>` opens that product's edit dialog)
   {
     path: '/admin/products/modify',
     name: 'admin-products-modify',
-    component: AdminProductSearchView,
-    props: {
-      targetRouteName: 'admin-products-modify-form',
-      title: 'Busque un producto para editar',
-      openModalOnClick: true,
-    },
+    component: EditProductView,
+  },
+
+  // 03 · Manage inventory
+  {
+    path: '/admin/products/availability',
+    name: 'admin-products-availability',
+    component: InventorySearchView,
+  },
+  {
+    path: '/admin/products/availability/:id',
+    name: 'admin-products-availability-form',
+    component: ProductInventoryView,
   },
 ]
