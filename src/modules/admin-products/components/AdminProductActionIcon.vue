@@ -1,10 +1,11 @@
+<script lang="ts">
+export type AdminProductActionVariant = 'create' | 'modify' | 'availability'
+</script>
+
 <script setup lang="ts">
-const props = defineProps({
-  variant: {
-    type: String,
-    required: true,
-  },
-})
+const props = defineProps<{
+  variant: AdminProductActionVariant
+}>()
 </script>
 
 <template>

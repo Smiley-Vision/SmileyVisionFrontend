@@ -15,7 +15,6 @@ interface PaginationState {
 }
 
 const ALL_CATEGORIES = 0
-let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
 export function useAdminProductSearch() {
   const notify = useAppToast()
@@ -32,6 +31,8 @@ export function useAdminProductSearch() {
   })
   const isLoading = ref(true)
   const hasError = ref(false)
+
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
   async function search(page = 1) {
     isLoading.value = true

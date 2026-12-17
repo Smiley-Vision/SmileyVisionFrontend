@@ -10,7 +10,6 @@ import { adminProductsRoutes } from './modules/adminProducts.routes'
 import { catalogRoutes } from './modules/catalog.routes'
 import { driverOrdersRoutes } from './modules/driverOrders.routes'
 import { identityRoutes } from './modules/identity.routes'
-import { inventoryRoutes } from './modules/inventory.routes'
 import { marketingRoutes } from './modules/marketing.routes'
 import { ordersRoutes } from './modules/orders.routes'
 import { registrationRoutes } from './modules/registration.routes'
@@ -24,7 +23,6 @@ const router = createRouter({
     ...catalogRoutes,
     ...adminProductsRoutes,
     ...adminOrdersRoutes,
-    ...inventoryRoutes,
     ...ordersRoutes,
     ...driverOrdersRoutes,
     {

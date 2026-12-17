@@ -1,9 +1,5 @@
 import { ref } from 'vue'
 
-import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
-import { useAppToast } from '@/modules/core/composables/useAppToast'
-import { getCategorySlug } from '@/modules/core/utils/productApiAdapters'
-
 import type { ProductCategory } from '@/modules/admin-products/interfaces/ProductCategory'
 import type { Supplier } from '@/modules/admin-products/interfaces/Supplier'
 import type { Variation } from '@/modules/admin-products/interfaces/Variation'
@@ -12,6 +8,9 @@ import {
   getSuppliersByCategoryService,
   getVariationsByCategoryService,
 } from '@/modules/admin-products/services/productCatalogService'
+import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
+import { useAppToast } from '@/modules/core/composables/useAppToast'
+import { getCategorySlug } from '@/modules/core/utils/productApiAdapters'
 
 export type ProductCategorySlug = 'equipos' | 'armazones' | 'micas'
 
