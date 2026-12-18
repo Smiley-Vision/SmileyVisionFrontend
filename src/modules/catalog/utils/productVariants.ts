@@ -1,19 +1,19 @@
 import type { ProductConfiguration } from '@/modules/catalog/interfaces/ProductConfiguration'
 import type { ProductItem } from '@/modules/catalog/interfaces/ProductItem'
 
-export interface FrameVariation {
+export interface ProductVariation {
   name: string
   options: string[]
 }
 
-export interface FrameItemEntry {
+export interface ProductVariantEntry {
   item: ProductItem
   configByVariation: Record<string, string>
 }
 
-export interface FrameVariantData {
-  variations: FrameVariation[]
-  items: FrameItemEntry[]
+export interface ProductVariantData {
+  variations: ProductVariation[]
+  items: ProductVariantEntry[]
 }
 
 function normalizeVariationName(value: string): string {
@@ -26,7 +26,7 @@ function normalizeVariationName(value: string): string {
 
 const VARIATION_DISPLAY_ORDER: Record<string, number> = { color: 1, material: 2 }
 
-function sortVariations(left: FrameVariation, right: FrameVariation): number {
+function sortVariations(left: ProductVariation, right: ProductVariation): number {
   const leftOrder = VARIATION_DISPLAY_ORDER[normalizeVariationName(left.name)] ?? 99
   const rightOrder = VARIATION_DISPLAY_ORDER[normalizeVariationName(right.name)] ?? 99
 
@@ -35,17 +35,18 @@ function sortVariations(left: FrameVariation, right: FrameVariation): number {
 }
 
 /**
- * Builds the variation/option matrix for a frame product straight from
+ * Builds the variation/option matrix of a product straight from
  * `GET /product-configurations/{item}` (flat `{variation, value}` pairs per
- * item), instead of guessing color from the item's SKU/image filename.
+ * item). Nothing depends on the category: whatever attributes the items have are
+ * the ones displayed, and a product without any has no variations.
  */
-export function buildFrameVariantData(
+export function buildProductVariantData(
   items: ProductItem[],
   configurationsByItemId: Map<number, ProductConfiguration[]>,
-): FrameVariantData {
+): ProductVariantData {
   const optionsByVariation = new Map<string, Set<string>>()
 
-  const entries: FrameItemEntry[] = items.map((item) => {
+  const entries: ProductVariantEntry[] = items.map((item) => {
     const configurations = configurationsByItemId.get(item.id) ?? []
     const configByVariation: Record<string, string> = {}
 
@@ -72,28 +73,28 @@ export function buildFrameVariantData(
 }
 
 /** Whether some item has the option together with the rest of the current selection. */
-export function isFrameOptionAvailable(
-  frameVariantData: FrameVariantData,
+export function isOptionAvailable(
+  variantData: ProductVariantData,
   selectedOptions: Record<string, string>,
   variationName: string,
   optionValue: string,
 ): boolean {
   const otherSelections = Object.entries(selectedOptions).filter(([name]) => name !== variationName)
 
-  return frameVariantData.items.some(
+  return variantData.items.some(
     (entry) =>
       entry.configByVariation[variationName] === optionValue &&
       otherSelections.every(([name, value]) => entry.configByVariation[name] === value),
   )
 }
 
-function hasStock(entry: FrameItemEntry): boolean {
+function hasStock(entry: ProductVariantEntry): boolean {
   return Number(entry.item.stock ?? 0) > 0
 }
 
 /** The item a product page opens on: the first one that can be bought, if any. */
-export function findDefaultFrameItem(frameVariantData: FrameVariantData): FrameItemEntry | null {
-  return frameVariantData.items.find(hasStock) ?? frameVariantData.items[0] ?? null
+export function findDefaultItem(variantData: ProductVariantData): ProductVariantEntry | null {
+  return variantData.items.find(hasStock) ?? variantData.items[0] ?? null
 }
 
 /**
@@ -102,17 +103,17 @@ export function findDefaultFrameItem(frameVariantData: FrameVariantData): FrameI
  * first, and then prefers items in stock. That priority is what makes every item reachable, by
  * choosing its options in display order.
  */
-export function findFrameItemWithOption(
-  frameVariantData: FrameVariantData,
+export function findItemWithOption(
+  variantData: ProductVariantData,
   selectedOptions: Record<string, string>,
   variationName: string,
   optionValue: string,
-): FrameItemEntry | null {
-  let candidates = frameVariantData.items.filter(
+): ProductVariantEntry | null {
+  let candidates = variantData.items.filter(
     (entry) => entry.configByVariation[variationName] === optionValue,
   )
 
-  for (const { name } of frameVariantData.variations) {
+  for (const { name } of variantData.variations) {
     if (name === variationName) continue
 
     const keepingOption = candidates.filter(

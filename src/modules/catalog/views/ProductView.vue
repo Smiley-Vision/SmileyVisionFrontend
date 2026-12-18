@@ -4,8 +4,8 @@ import Tag from 'primevue/tag'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
-import FrameVariantSelectors from '@/modules/catalog/components/FrameVariantSelectors.vue'
 import LensSeriesSelector from '@/modules/catalog/components/LensSeriesSelector.vue'
+import ProductVariantSelectors from '@/modules/catalog/components/ProductVariantSelectors.vue'
 import { useProductDetail } from '@/modules/catalog/composables/useProductDetail'
 import { slugify } from '@/modules/catalog/utils/slug'
 import Spinner from '@/modules/core/components/Spinner.vue'
@@ -21,21 +21,22 @@ const {
   product,
   currentCategory,
   isLensProduct,
-  isFrameProduct,
   lensSeries,
   hasLensSeries,
   selectedLensSeriesQuantities,
   selectedLensSeriesTotalQuantity,
   selectedLensSeriesTotalPrice,
-  frameVariantData,
-  selectedFrameOptions,
-  selectedItem,
+  variantData,
+  hasVariants,
+  selectedOptions,
   displayImage,
   displayPrice,
+  displaySku,
+  displaySkuSeriesLabel,
   purchaseAvailability,
   isAddToCartDisabled,
-  selectFrameOption,
-  isFrameOptionAvailable,
+  selectOption,
+  isOptionAvailable,
   setLensSeriesQuantity,
   getSelectedLensItem,
   getLensSphereOptions,
@@ -95,31 +96,35 @@ const categoryHref = computed(() =>
 
         <div class="text-3xl font-semibold text-sky-800">{{ product?.name }}</div>
 
-        <div v-if="!isLensProduct && !isFrameProduct" class="font-bold text-3xl text-sky-800">
+        <!-- Lens prices depend on the series, so they are shown there -->
+        <div v-if="!isLensProduct" class="font-bold text-3xl text-sky-800">
           <template v-if="displayPrice !== null">${{ formatPrice(displayPrice) }} MXN</template>
           <span v-else class="text-lg font-semibold text-slate-500">Precio no disponible</span>
         </div>
 
-        <div v-if="!isLensProduct && !isFrameProduct && selectedItem" class="flex flex-row gap-x-2">
-          <div class="font-semibold text-sky-800">Código:</div>
-          <div class="font-semibold text-sky-800">{{ selectedItem.SKU }}</div>
+        <div class="flex flex-wrap gap-x-2 font-semibold text-sky-800">
+          <span>SKU:</span>
+          <span v-if="displaySku">{{ displaySku }}</span>
+          <span v-else class="text-slate-500">No disponible</span>
+          <span v-if="displaySkuSeriesLabel" class="text-slate-500">
+            ({{ displaySkuSeriesLabel }})
+          </span>
         </div>
 
-        <div v-if="!isFrameProduct" class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2">
           <div class="text-lg font-semibold text-sky-800">Descripción</div>
           <div class="max-w-md text-justify font-medium text-slate-600">
-            {{ product?.description }}
+            {{ product?.description || 'Sin descripción disponible.' }}
           </div>
         </div>
 
-        <!-- Frame variant selectors -->
-        <FrameVariantSelectors
-          v-if="isFrameProduct"
-          :frame-variant-data="frameVariantData"
-          :selected-frame-options="selectedFrameOptions"
-          :display-price="displayPrice"
-          :is-frame-option-available="isFrameOptionAvailable"
-          @select-option="selectFrameOption"
+        <!-- Attributes -->
+        <ProductVariantSelectors
+          v-if="hasVariants"
+          :variant-data="variantData"
+          :selected-options="selectedOptions"
+          :is-option-available="isOptionAvailable"
+          @select-option="selectOption"
         />
 
         <!-- Lens series -->

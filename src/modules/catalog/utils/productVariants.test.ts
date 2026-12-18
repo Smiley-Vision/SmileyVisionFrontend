@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  type FrameVariantData,
-  buildFrameVariantData,
-  findDefaultFrameItem,
-  findFrameItemWithOption,
-} from './frameVariants'
+  type ProductVariantData,
+  buildProductVariantData,
+  findDefaultItem,
+  findItemWithOption,
+} from './productVariants'
 
 const NAMES = ['Color', 'Material', 'Talla']
 
 /** Each item is its options, in the order of `NAMES`; ids are the positions. */
-function buildData(items: string[][], stock: number[] = []): FrameVariantData {
-  return buildFrameVariantData(
+function buildData(items: string[][], stock: number[] = []): ProductVariantData {
+  return buildProductVariantData(
     items.map((_, id) => ({
       id,
       product_id: 1,
@@ -29,24 +29,24 @@ function buildData(items: string[][], stock: number[] = []): FrameVariantData {
   )
 }
 
-function choose(data: FrameVariantData, fromId: number, name: string, value: string) {
-  return findFrameItemWithOption(data, data.items[fromId].configByVariation, name, value)!.item.id
+function choose(data: ProductVariantData, fromId: number, name: string, value: string) {
+  return findItemWithOption(data, data.items[fromId].configByVariation, name, value)!.item.id
 }
 
-describe('findDefaultFrameItem', () => {
+describe('findDefaultItem', () => {
   it('opens on an item in stock, or on the first one when there is none', () => {
     const items = [
       ['Blanco', 'Plástico'],
       ['Negro', 'Metal'],
     ]
 
-    expect(findDefaultFrameItem(buildData(items, [0, 3]))?.item.id).toBe(1)
-    expect(findDefaultFrameItem(buildData(items, [0, 0]))?.item.id).toBe(0)
-    expect(findDefaultFrameItem(buildData([]))).toBeNull()
+    expect(findDefaultItem(buildData(items, [0, 3]))?.item.id).toBe(1)
+    expect(findDefaultItem(buildData(items, [0, 0]))?.item.id).toBe(0)
+    expect(findDefaultItem(buildData([]))).toBeNull()
   })
 })
 
-describe('findFrameItemWithOption', () => {
+describe('findItemWithOption', () => {
   it('only changes the chosen option when that combination exists', () => {
     const data = buildData([
       ['Blanco', 'Metal'],

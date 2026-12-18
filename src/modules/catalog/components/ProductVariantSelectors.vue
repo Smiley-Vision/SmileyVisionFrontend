@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { FrameVariantData } from '@/modules/catalog/utils/frameVariants'
-import { formatPrice } from '@/modules/core/utils/formatPrice'
+import type { ProductVariantData } from '@/modules/catalog/utils/productVariants'
 
 const props = defineProps<{
-  frameVariantData: FrameVariantData
-  selectedFrameOptions: Record<string, string>
-  displayPrice: number | string | null | undefined
-  isFrameOptionAvailable: (variationName: string, optionValue: string) => boolean
+  variantData: ProductVariantData
+  selectedOptions: Record<string, string>
+  isOptionAvailable: (variationName: string, optionValue: string) => boolean
 }>()
 
 const emit = defineEmits<{
@@ -16,8 +14,8 @@ const emit = defineEmits<{
 }>()
 
 const hasIncompatibleOptions = computed(() =>
-  props.frameVariantData.variations.some((variation) =>
-    variation.options.some((option) => !props.isFrameOptionAvailable(variation.name, option)),
+  props.variantData.variations.some((variation) =>
+    variation.options.some((option) => !props.isOptionAvailable(variation.name, option)),
   ),
 )
 </script>
@@ -25,7 +23,7 @@ const hasIncompatibleOptions = computed(() =>
 <template>
   <div class="flex flex-col gap-6">
     <div
-      v-for="variation in frameVariantData.variations"
+      v-for="variation in variantData.variations"
       :key="variation.name"
       class="flex flex-col gap-3"
     >
@@ -35,11 +33,11 @@ const hasIncompatibleOptions = computed(() =>
           v-for="option in variation.options"
           :key="option"
           type="button"
-          :aria-pressed="selectedFrameOptions[variation.name] === option"
+          :aria-pressed="selectedOptions[variation.name] === option"
           :class="[
-            selectedFrameOptions[variation.name] === option
+            selectedOptions[variation.name] === option
               ? 'border-sky-700 bg-sky-700 text-white'
-              : isFrameOptionAvailable(variation.name, option)
+              : isOptionAvailable(variation.name, option)
                 ? 'border-slate-300 text-slate-600 hover:border-sky-500'
                 : 'border-dashed border-slate-300 text-slate-500 hover:border-sky-500',
             'rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition',
@@ -62,7 +60,5 @@ const hasIncompatibleOptions = computed(() =>
         resto de tu selección.
       </span>
     </p>
-
-    <div class="font-bold text-3xl text-sky-800">${{ formatPrice(displayPrice) }} MXN</div>
   </div>
 </template>
