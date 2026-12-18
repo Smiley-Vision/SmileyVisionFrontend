@@ -17,7 +17,7 @@ npm run format:check          # prettier --check .
 npm test                     # vitest
 ```
 
-Unit tests live next to the code they cover as `*.test.ts` (e.g. `catalog/utils/frameVariants.test.ts`); coverage is minimal so far.
+Unit tests live next to the code they cover as `*.test.ts` (e.g. `catalog/utils/productVariants.test.ts`); coverage is minimal so far.
 
 ### Environment
 

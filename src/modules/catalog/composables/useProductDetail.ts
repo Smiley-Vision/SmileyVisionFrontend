@@ -12,23 +12,39 @@ import {
   getProductItemsByProductId,
 } from '@/modules/catalog/services/catalogService'
 import {
-  type FrameVariantData,
-  buildFrameVariantData,
-  isFrameOptionAvailable as checkFrameOptionAvailable,
-  findDefaultFrameItem,
-  findFrameItemWithOption,
-} from '@/modules/catalog/utils/frameVariants'
-import {
   buildLensSeries,
   findLensItemBySphereCylinder,
   formatLensValue,
   getDistinctLensValues,
   parseLensSku,
 } from '@/modules/catalog/utils/lensSeries'
+import {
+  type ProductVariantData,
+  buildProductVariantData,
+  isOptionAvailable as checkOptionAvailable,
+  findDefaultItem,
+  findItemWithOption,
+} from '@/modules/catalog/utils/productVariants'
 import { slugify } from '@/modules/catalog/utils/slug'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
 import { useAuthStore } from '@/modules/core/stores/auth'
 import { useCartStore } from '@/modules/user/stores/cart'
+
+const LENS_CATEGORY_SLUG = 'micas'
+// Chosen in the series box instead of as attributes.
+const LENS_MEASURES = ['esfera', 'cilindro']
+
+function isNotLensMeasure(configuration: ProductConfiguration): boolean {
+  return !LENS_MEASURES.includes(slugify(configuration.variation))
+}
+
+/**
+ * The items whose attributes have to be known. Besides the measures, every item of a lens product
+ * shares its attributes, so one is enough (there can be hundreds).
+ */
+function getItemsWithAttributes(items: ProductItem[], isLens: boolean): ProductItem[] {
+  return isLens ? items.slice(0, 1) : items
+}
 
 export function useProductDetail(productId: number) {
   const router = useRouter()
@@ -47,7 +63,8 @@ export function useProductDetail(productId: number) {
 
   const selectedLensSeriesQuantities = reactive<Record<string, number>>({})
   const selectedLensItemsBySeries = reactive<Record<string, number>>({})
-  const selectedFrameItemId = ref<number | null>(null)
+  const activeLensSeriesKey = ref<string | null>(null)
+  const selectedVariantItemId = ref<number | null>(null)
 
   const currentCategory = computed<ProductCategory | null>(() => {
     if (!product.value) return null
@@ -56,53 +73,58 @@ export function useProductDetail(productId: number) {
   const categorySlug = computed(() =>
     currentCategory.value ? slugify(currentCategory.value.name) : null,
   )
-  const isLensProduct = computed(() => categorySlug.value === 'micas')
-  const isFrameProduct = computed(() => categorySlug.value === 'armazones')
+  const isLensProduct = computed(() => categorySlug.value === LENS_CATEGORY_SLUG)
 
   const lensSeries = computed(() =>
     isLensProduct.value ? buildLensSeries(productItems.value, product.value?.image_path) : [],
   )
   const hasLensSeries = computed(() => lensSeries.value.length > 0)
 
-  const frameVariantData = computed<FrameVariantData>(() =>
-    isFrameProduct.value
-      ? buildFrameVariantData(productItems.value, configurationsByItemId.value)
-      : { variations: [], items: [] },
+  const variantData = computed<ProductVariantData>(() =>
+    buildProductVariantData(
+      getItemsWithAttributes(productItems.value, isLensProduct.value),
+      configurationsByItemId.value,
+    ),
   )
+  const hasVariants = computed(() => variantData.value.variations.length > 0)
 
   // The selection is an item, and its options derive from it, so it can never be a combination
   // that doesn't exist.
-  const selectedFrameEntry = computed(
+  const selectedEntry = computed(
     () =>
-      frameVariantData.value.items.find(({ item }) => item.id === selectedFrameItemId.value) ??
-      findDefaultFrameItem(frameVariantData.value),
+      variantData.value.items.find(({ item }) => item.id === selectedVariantItemId.value) ??
+      findDefaultItem(variantData.value),
   )
-  const selectedFrameItem = computed(() => selectedFrameEntry.value?.item ?? null)
-  const selectedFrameOptions = computed(() => selectedFrameEntry.value?.configByVariation ?? {})
+  const selectedOptions = computed(() => selectedEntry.value?.configByVariation ?? {})
 
-  const selectedStandardItem = computed<ProductItem | null>(() => {
-    if (isLensProduct.value || isFrameProduct.value) return null
-    return productItems.value[0] ?? null
-  })
-
-  const selectedItem = computed<ProductItem | null>(() => {
-    if (isFrameProduct.value) return selectedFrameItem.value
-    if (isLensProduct.value) return null
-    return selectedStandardItem.value
-  })
+  // Lenses are chosen per series instead, see `getSelectedLensItem`.
+  const selectedItem = computed<ProductItem | null>(() =>
+    isLensProduct.value ? null : (selectedEntry.value?.item ?? null),
+  )
 
   const displayImage = computed(() => {
-    if (isFrameProduct.value && selectedFrameItem.value?.image_path) {
-      return selectedFrameItem.value.image_path
-    }
+    if (hasVariants.value && selectedItem.value?.image_path) return selectedItem.value.image_path
     return product.value?.image_path ?? ''
   })
 
-  const displayPrice = computed(() => {
-    if (isFrameProduct.value) return Number(selectedFrameItem.value?.price ?? 0)
-    if (isLensProduct.value) return null
-    return selectedStandardItem.value ? Number(selectedStandardItem.value.price ?? 0) : null
+  const displayPrice = computed(() =>
+    selectedItem.value ? Number(selectedItem.value.price ?? 0) : null,
+  )
+
+  // A lens product has one selection per series, so its SKU is the one of the last series used.
+  const activeLensSeries = computed(
+    () =>
+      lensSeries.value.find((series) => series.key === activeLensSeriesKey.value) ??
+      lensSeries.value[0] ??
+      null,
+  )
+  const displaySku = computed(() => {
+    if (!activeLensSeries.value) return selectedItem.value?.SKU ?? null
+    return getSelectedLensItem(activeLensSeries.value)?.SKU ?? null
   })
+  const displaySkuSeriesLabel = computed(() =>
+    lensSeries.value.length > 1 ? (activeLensSeries.value?.label ?? null) : null,
+  )
 
   function getSelectedLensItem(series: (typeof lensSeries.value)[number]): ProductItem | null {
     const selectedItemId = selectedLensItemsBySeries[series.key]
@@ -139,6 +161,7 @@ export function useProductDetail(productId: number) {
     if (!item) return
 
     selectedLensItemsBySeries[seriesKey] = item.id
+    activeLensSeriesKey.value = seriesKey
 
     const stock = Number(item.stock ?? 0)
     if (Number(selectedLensSeriesQuantities[seriesKey] ?? 0) > stock) {
@@ -251,21 +274,21 @@ export function useProductDetail(productId: number) {
     return !selectedItem.value?.id || !purchaseAvailability.value.isAvailable
   })
 
-  function selectFrameOption(variationName: string, optionValue: string) {
-    const entry = findFrameItemWithOption(
-      frameVariantData.value,
-      selectedFrameOptions.value,
+  function selectOption(variationName: string, optionValue: string) {
+    const entry = findItemWithOption(
+      variantData.value,
+      selectedOptions.value,
       variationName,
       optionValue,
     )
 
-    if (entry) selectedFrameItemId.value = entry.item.id
+    if (entry) selectedVariantItemId.value = entry.item.id
   }
 
-  function isFrameOptionAvailable(variationName: string, optionValue: string): boolean {
-    return checkFrameOptionAvailable(
-      frameVariantData.value,
-      selectedFrameOptions.value,
+  function isOptionAvailable(variationName: string, optionValue: string): boolean {
+    return checkOptionAvailable(
+      variantData.value,
+      selectedOptions.value,
       variationName,
       optionValue,
     )
@@ -273,6 +296,7 @@ export function useProductDetail(productId: number) {
 
   function setLensSeriesQuantity(seriesKey: string, quantity: number) {
     selectedLensSeriesQuantities[seriesKey] = Math.max(0, Number(quantity) || 0)
+    activeLensSeriesKey.value = seriesKey
   }
 
   function increaseLensSeriesQuantity(seriesKey: string) {
@@ -301,17 +325,18 @@ export function useProductDetail(productId: number) {
       productItems.value = itemsResult
 
       const category = categoriesResult.find((entry) => entry.id === productResult.category_id)
-      const isFrame = category ? slugify(category.name) === 'armazones' : false
+      const isLens = category ? slugify(category.name) === LENS_CATEGORY_SLUG : false
 
-      if (isFrame && itemsResult.length > 0) {
-        const entries = await Promise.all(
-          itemsResult.map(async (item): Promise<[number, ProductConfiguration[]]> => [
-            item.id,
-            await getProductConfigurationsByItem(item.id).catch(() => []),
-          ]),
-        )
-        configurationsByItemId.value = new Map(entries)
-      }
+      const entries = await Promise.all(
+        getItemsWithAttributes(itemsResult, isLens).map(
+          async (item): Promise<[number, ProductConfiguration[]]> => {
+            const configurations = await getProductConfigurationsByItem(item.id).catch(() => [])
+
+            return [item.id, isLens ? configurations.filter(isNotLensMeasure) : configurations]
+          },
+        ),
+      )
+      configurationsByItemId.value = new Map(entries)
     } catch {
       hasError.value = true
       notify('error', 'Error', 'No se pudo obtener el producto')
@@ -401,14 +426,14 @@ export function useProductDetail(productId: number) {
           price: item.price,
           image_path: displayImage.value,
           stock: item.stock,
-          variation_options: isFrameProduct.value
-            ? Object.entries(selectedFrameOptions.value).map(([variation_name, option_value]) => ({
-                variation_id: null,
-                variation_name,
-                option_id: null,
-                option_value,
-              }))
-            : [],
+          variation_options: Object.entries(selectedOptions.value).map(
+            ([variation_name, option_value]) => ({
+              variation_id: null,
+              variation_name,
+              option_id: null,
+              option_value,
+            }),
+          ),
         },
         1,
       )
@@ -448,23 +473,24 @@ export function useProductDetail(productId: number) {
     currentCategory,
     categorySlug,
     isLensProduct,
-    isFrameProduct,
     productItems,
     lensSeries,
     hasLensSeries,
     selectedLensSeriesQuantities,
     selectedLensSeriesTotalQuantity,
     selectedLensSeriesTotalPrice,
-    frameVariantData,
-    selectedFrameOptions,
-    selectedFrameItem,
+    variantData,
+    hasVariants,
+    selectedOptions,
     selectedItem,
     displayImage,
     displayPrice,
+    displaySku,
+    displaySkuSeriesLabel,
     purchaseAvailability,
     isAddToCartDisabled,
-    selectFrameOption,
-    isFrameOptionAvailable,
+    selectOption,
+    isOptionAvailable,
     increaseLensSeriesQuantity,
     decreaseLensSeriesQuantity,
     setLensSeriesQuantity,
