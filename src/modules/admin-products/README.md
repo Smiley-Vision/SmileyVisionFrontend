@@ -22,7 +22,7 @@ admin-products/
     01-create-product/         # /admin/products/create, /create/lenses-batch
     02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
     03-manage-inventory/       # /admin/products/availability, /availability/:id
-    04-attributes-suppliers/   # en construcción: catálogos de variaciones y proveedores
+    04-attributes-suppliers/   # /admin/products/attributes-suppliers (?categoria=<slug> elige pestaña)
 ```
 
 ## Reglas

@@ -42,7 +42,7 @@ const sections: HubSection[] = [
     label: 'Atributos y proveedores',
     description: 'Administre los catálogos de variaciones y los proveedores de los productos.',
     icon: 'attributes',
-    isNew: true,
+    routeName: 'admin-products-attributes-suppliers',
   },
 ]
 </script>

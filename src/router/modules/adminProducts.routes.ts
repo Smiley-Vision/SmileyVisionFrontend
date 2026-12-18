@@ -21,6 +21,10 @@ const InventorySearchView = () =>
 const ProductInventoryView = () =>
   import('@/modules/admin-products/sections/03-manage-inventory/views/ProductInventoryView.vue')
 
+// 04 · Attributes and suppliers
+const AttributesSuppliersView = () =>
+  import('@/modules/admin-products/sections/04-attributes-suppliers/views/AttributesSuppliersView.vue')
+
 export const adminProductsRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/products',
@@ -57,5 +61,12 @@ export const adminProductsRoutes: RouteRecordRaw[] = [
     path: '/admin/products/availability/:id',
     name: 'admin-products-availability-form',
     component: ProductInventoryView,
+  },
+
+  // 04 · Attributes and suppliers (`?categoria=equipos|armazones|micas` picks the tab)
+  {
+    path: '/admin/products/attributes-suppliers',
+    name: 'admin-products-attributes-suppliers',
+    component: AttributesSuppliersView,
   },
 ]

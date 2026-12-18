@@ -24,6 +24,8 @@ defineProps<{
 defineSlots<{
   /** Buttons aligned to the right of the title (e.g. report downloads). */
   actions?(): unknown
+  /** Inline next to the title itself (e.g. a help icon). */
+  'title-append'?(): unknown
   default(): unknown
 }>()
 </script>
@@ -68,7 +70,10 @@ defineSlots<{
           <span class="h-0.5 w-8 rounded-full bg-sky-500" aria-hidden="true" />
           Panel de administración
         </p>
-        <h1 class="text-4xl font-bold tracking-tight text-sky-800 md:text-5xl">{{ title }}</h1>
+        <div class="flex items-center gap-x-4">
+          <h1 class="text-4xl font-bold tracking-tight text-sky-800 md:text-5xl">{{ title }}</h1>
+          <slot name="title-append" />
+        </div>
         <p v-if="description" class="max-w-2xl text-base leading-7 text-slate-600 md:text-lg">
           {{ description }}
         </p>
