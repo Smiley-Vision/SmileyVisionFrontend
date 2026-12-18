@@ -2,6 +2,7 @@
 import Paginator, { type PageState } from 'primevue/paginator'
 import { computed } from 'vue'
 
+import AdminPage from '@/modules/core/components/AdminPage.vue'
 import Spinner from '@/modules/core/components/Spinner.vue'
 import RegistrationApplicationCard from '@/modules/registration/components/RegistrationApplicationCard.vue'
 import RejectApplicationDialog from '@/modules/registration/components/RejectApplicationDialog.vue'
@@ -30,17 +31,16 @@ function onPageChange(event: PageState) {
 </script>
 
 <template>
-  <Spinner :is-loading text="Cargando solicitudes..." />
+  <AdminPage
+    title="Solicitudes de registro"
+    description="Revise las solicitudes de acceso de las ópticas y acéptelas o recháchelas."
+  >
+    <Spinner :is-loading text="Cargando solicitudes..." />
 
-  <div v-if="!isLoading" class="flex flex-col lg:px-32 px-6 lg:py-10 py-6 lg:gap-y-10 gap-y-6">
-    <h1
-      v-if="applications.length > 0"
-      class="lg:text-4xl sm:text-3xl text-3xl font-bold text-sky-800"
+    <div
+      v-if="!isLoading && applications.length > 0"
+      class="flex flex-col gap-6 max-w-3xl mx-auto w-full"
     >
-      Solicitudes de registro
-    </h1>
-
-    <div v-if="applications.length > 0" class="flex flex-col gap-6 max-w-3xl mx-auto w-full">
       <div class="grid gap-4">
         <RegistrationApplicationCard
           v-for="application in applications"
@@ -62,7 +62,7 @@ function onPageChange(event: PageState) {
     </div>
 
     <div
-      v-else
+      v-else-if="!isLoading"
       class="flex flex-col items-center gap-y-3 max-w-2xl mx-auto w-full py-24 text-center"
     >
       <div class="flex size-20 items-center justify-center rounded-full bg-sky-50 text-sky-500">
@@ -74,7 +74,7 @@ function onPageChange(event: PageState) {
         revisarla.
       </div>
     </div>
-  </div>
+  </AdminPage>
 
   <RejectApplicationDialog
     :visible="showRejectDialog"

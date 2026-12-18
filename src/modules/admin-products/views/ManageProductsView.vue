@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AdminPage from '@/modules/core/components/AdminPage.vue'
+
 import AdminProductActionIcon, {
   type AdminProductActionVariant,
 } from '../components/AdminProductActionIcon.vue'
@@ -46,21 +48,10 @@ const sections: HubSection[] = [
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-7xl flex-col gap-y-10 px-6 py-8 lg:px-12 lg:py-12">
-    <!-- Header -->
-    <header class="flex flex-col gap-y-3 border-b border-sky-100 pb-8">
-      <p class="flex items-center gap-x-3 text-sm font-bold uppercase tracking-wider text-sky-600">
-        <span class="h-0.5 w-8 rounded-full bg-sky-500" aria-hidden="true" />
-        Panel de administración
-      </p>
-      <h1 class="text-4xl font-bold tracking-tight text-sky-800 md:text-5xl">
-        Administración de productos
-      </h1>
-      <p class="max-w-2xl text-base leading-7 text-slate-600 md:text-lg">
-        Elija la acción que desea realizar sobre los productos del catálogo.
-      </p>
-    </header>
-
+  <AdminPage
+    title="Administración de productos"
+    description="Elija la acción que desea realizar sobre los productos del catálogo."
+  >
     <!-- Sections -->
     <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="section in sections" :key="section.label">
@@ -111,5 +102,5 @@ const sections: HubSection[] = [
         </component>
       </li>
     </ul>
-  </div>
+  </AdminPage>
 </template>

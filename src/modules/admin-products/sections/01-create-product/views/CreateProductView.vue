@@ -4,6 +4,8 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { onMounted, ref } from 'vue'
 
+import AdminPage from '@/modules/core/components/AdminPage.vue'
+
 import CreateEquipmentItemFields from '../components/CreateEquipmentItemFields.vue'
 import CreateFrameItemFields from '../components/CreateFrameItemFields.vue'
 import CreateLensSeriesList from '../components/CreateLensSeriesList.vue'
@@ -35,12 +37,17 @@ onMounted(catalog.loadCategories)
 </script>
 
 <template>
-  <div class="bg-slate-100 py-10">
+  <AdminPage
+    title="Crear producto"
+    description="Elija el tipo de producto y complete su información, atributos y artículos."
+    :breadcrumbs="[
+      { label: 'Administración de productos', to: { name: 'admin-products' } },
+      { label: 'Crear producto' },
+    ]"
+  >
     <div
-      class="flex flex-col bg-white max-w-4xl mx-auto md:px-10 md:py-10 px-8 py-6 gap-8 rounded-2xl md:shadow-2xl"
+      class="flex w-full max-w-4xl flex-col self-center gap-8 rounded-2xl border border-slate-200 bg-white px-6 py-6 shadow-sm md:px-10 md:py-10"
     >
-      <h2 class="text-3xl font-bold text-sky-800 text-center">Crear producto</h2>
-
       <div v-if="catalog.isLoadingCategories.value" class="flex flex-col items-center gap-y-6 py-8">
         <div class="text-sky-600 pi pi-spinner-dotted animate-spin" style="font-size: 5rem"></div>
         <div class="text-xl font-semibold text-sky-700">Cargando formulario...</div>
@@ -133,5 +140,5 @@ onMounted(catalog.loadCategories)
         </Form>
       </template>
     </div>
-  </div>
+  </AdminPage>
 </template>

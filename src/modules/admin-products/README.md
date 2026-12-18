@@ -38,7 +38,12 @@ admin-products/
    absolutos (`@/modules/admin-products/...`). Una sección **no** importa de otra sección.
 5. **Algo pasa a lo compartido** (`admin-products/components|composables|...`) cuando lo usan dos
    o más secciones, y no antes.
-6. **Nada de vistas "multimodo"** controladas por props de ruta. Si dos secciones comparten UI, se
+6. **Toda vista de sección se envuelve en `AdminPage`** (`@/modules/core/components/AdminPage.vue`),
+   que da el ancho, los márgenes y el encabezado comunes del panel de administración. Su
+   `breadcrumbs` parte de "Administración de productos" (con `to: { name: 'admin-products' }`),
+   sigue con el nombre de la sección tal cual aparece en el hub y, en páginas de detalle, termina
+   con el elemento actual (p. ej. `Administración de productos > Inventario > <producto>`).
+7. **Nada de vistas "multimodo"** controladas por props de ruta. Si dos secciones comparten UI, se
    extrae un componente con slots/eventos y cada sección tiene su propia vista.
 
 ## Agregar una sección
