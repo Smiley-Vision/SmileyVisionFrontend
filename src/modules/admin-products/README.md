@@ -22,6 +22,7 @@ admin-products/
     01-create-product/         # /admin/products/create, /create/lenses-batch
     02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
     03-manage-inventory/       # /admin/products/availability, /availability/:id
+    04-attributes-suppliers/   # en construcción: catálogos de variaciones y proveedores
 ```
 
 ## Reglas
@@ -47,4 +48,5 @@ admin-products/
    `// 04 · ...`. **El `name` debe empezar con `admin-products-`**: el guard global protege como
    admin toda ruta cuyo nombre empiece con `admin`.
 3. Agregar su tarjeta a `sections` en `views/ManageProductsView.vue` (y su ícono en
-   `AdminProductActionIcon.vue`).
+   `AdminProductActionIcon.vue`). Una tarjeta sin `routeName` se muestra como "Próximamente";
+   `isNew: true` le pone la etiqueta "Nuevo" una vez que tiene ruta.
