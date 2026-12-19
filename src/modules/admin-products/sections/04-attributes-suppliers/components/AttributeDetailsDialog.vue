@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, toRef } from 'vue'
 
 import type { Variation } from '@/modules/admin-products/interfaces/Variation'
 
+import { useNewAttributeValues } from '../composables/useNewAttributeValues'
 import { attributeTypeLabel } from '../utils/attributeType'
+import ValueRowsEditor from './ValueRowsEditor.vue'
 
 /**
- * Details of an attribute (RF-ATR-004): name, category, type and values. Archiving a value and
- * adding new ones are drawn but not wired yet, so "Aceptar" stays disabled.
+ * Details of an attribute (RF-ATR-004): name, category, type and values. New values are written
+ * below the current ones and saved with "Aceptar" (RF-ATR-005). Archiving a value is drawn but
+ * not wired yet.
  */
 const props = defineProps<{
   attribute: Variation | null
@@ -16,11 +19,22 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
+  updated: [attribute: Variation]
 }>()
 
 const attributeType = computed(() =>
   props.attribute ? attributeTypeLabel(props.attribute.value_type) : '',
 )
+
+const { values, isSubmitting, canAddValues, canSubmit, submit } = useNewAttributeValues(
+  toRef(props, 'attribute'),
+)
+const { rows, rowErrors, listError, add, remove, update } = values
+
+async function onSubmit() {
+  const updated = await submit()
+  if (updated) emit('updated', updated)
+}
 </script>
 
 <template>
@@ -37,7 +51,7 @@ const attributeType = computed(() =>
       <h2 class="text-2xl font-bold text-sky-800">Detalles de atributo</h2>
     </template>
 
-    <div v-if="attribute" class="flex flex-col gap-y-5">
+    <form v-if="attribute" class="flex flex-col gap-y-5" novalidate @submit.prevent="onSubmit">
       <dl class="grid grid-cols-2 gap-x-6 gap-y-5">
         <div class="col-span-2">
           <dt class="font-bold text-sky-800">Nombre</dt>
@@ -84,15 +98,40 @@ const attributeType = computed(() =>
           </li>
         </ul>
 
-        <button
-          type="button"
-          class="rounded-xl border border-dashed border-slate-300 py-3 font-bold text-sky-700 transition-colors hover:border-sky-400 hover:bg-sky-50"
+        <template v-if="canAddValues">
+          <h4 v-if="rows.length > 0" class="mt-2 text-sm font-bold text-sky-800">Nuevos valores</h4>
+          <ValueRowsEditor
+            :rows="rows"
+            :errors="rowErrors"
+            :numeric="attribute.value_type === 'decimal'"
+            :disabled="isSubmitting"
+            @add="add"
+            @remove="remove"
+            @update="update"
+          />
+          <Message v-if="listError" severity="error" size="small" variant="simple">
+            {{ listError }}
+          </Message>
+        </template>
+
+        <p
+          v-else
+          class="flex items-start gap-x-2.5 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800"
         >
-          + Nuevo valor
-        </button>
+          <i class="pi pi-lock mt-0.5" aria-hidden="true" />
+          Las medidas de esfera y cilindro son fijas: no se les pueden añadir valores.
+        </p>
       </div>
 
-      <Button label="Aceptar" disabled fluid class="mt-1" />
-    </div>
+      <Button
+        v-if="canAddValues"
+        type="submit"
+        label="Aceptar"
+        :disabled="!canSubmit"
+        :loading="isSubmitting"
+        fluid
+        class="mt-1"
+      />
+    </form>
   </Dialog>
 </template>

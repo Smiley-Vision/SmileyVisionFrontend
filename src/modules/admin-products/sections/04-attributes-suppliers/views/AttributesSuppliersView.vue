@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import type { ProductCategorySlug } from '@/modules/admin-products/composables/useProductCatalog'
 import type { Supplier } from '@/modules/admin-products/interfaces/Supplier'
 import type { Variation } from '@/modules/admin-products/interfaces/Variation'
 import AdminPage from '@/modules/core/components/AdminPage.vue'
@@ -9,20 +8,39 @@ import AdminPage from '@/modules/core/components/AdminPage.vue'
 import AttributeDetailsDialog from '../components/AttributeDetailsDialog.vue'
 import AttributesSuppliersHelpDialog from '../components/AttributesSuppliersHelpDialog.vue'
 import CatalogPanel from '../components/CatalogPanel.vue'
+import NewAttributeDialog from '../components/NewAttributeDialog.vue'
+import NewSupplierDialog from '../components/NewSupplierDialog.vue'
 import SupplierDetailsDialog from '../components/SupplierDetailsDialog.vue'
 import { useAttributesSuppliers } from '../composables/useAttributesSuppliers'
+import { CATEGORY_DOT_CLASSES } from '../utils/categoryDots'
 
-const { catalogs, activeSlug, activeCatalog, isLoading, hasError, load } = useAttributesSuppliers()
-
-const DOT_CLASSES: Record<ProductCategorySlug, string> = {
-  equipos: 'bg-sky-400',
-  armazones: 'bg-emerald-500',
-  micas: 'bg-violet-400',
-}
+const {
+  catalogs,
+  activeSlug,
+  activeCatalog,
+  isLoading,
+  hasError,
+  load,
+  categoryOptions,
+  attributesOf,
+  categoryNameOf,
+  categoriesOfSupplier,
+  addAttribute,
+  replaceAttribute,
+  addSupplier,
+} = useAttributesSuppliers()
 
 const isHelpVisible = ref(false)
+const isNewAttributeVisible = ref(false)
+const isNewSupplierVisible = ref(false)
 const selectedAttribute = ref<Variation | null>(null)
 const selectedSupplier = ref<Supplier | null>(null)
+
+/** Keeps the details dialog open on the attribute, now with its new values. */
+function onAttributeUpdated(attribute: Variation) {
+  replaceAttribute(attribute)
+  selectedAttribute.value = attribute
+}
 
 const plural = (count: number, singular: string, pluralForm: string) =>
   `${count} ${count === 1 ? singular : pluralForm}`
@@ -94,7 +112,7 @@ const supplierDetail = (supplier: Supplier) =>
         >
           <span
             class="size-2.5 rounded-full"
-            :class="DOT_CLASSES[catalog.slug]"
+            :class="CATEGORY_DOT_CLASSES[catalog.slug]"
             aria-hidden="true"
           />
           {{ catalog.category.name }}
@@ -119,6 +137,7 @@ const supplierDetail = (supplier: Supplier) =>
           :detail-of="attributeDetail"
           :loading="isLoading"
           @select="selectedAttribute = $event"
+          @create="isNewAttributeVisible = true"
         />
         <CatalogPanel
           title="Proveedores"
@@ -130,6 +149,7 @@ const supplierDetail = (supplier: Supplier) =>
           :detail-of="supplierDetail"
           :loading="isLoading"
           @select="selectedSupplier = $event"
+          @create="isNewSupplierVisible = true"
         />
       </div>
     </template>
@@ -139,11 +159,28 @@ const supplierDetail = (supplier: Supplier) =>
       :attribute="selectedAttribute"
       :category-name="activeCatalog?.category.name ?? ''"
       @close="selectedAttribute = null"
+      @updated="onAttributeUpdated"
     />
     <SupplierDetailsDialog
       :supplier="selectedSupplier"
       :category-name="activeCatalog?.category.name ?? ''"
       @close="selectedSupplier = null"
+    />
+    <NewAttributeDialog
+      v-model:visible="isNewAttributeVisible"
+      :categories="categoryOptions"
+      :default-category-id="activeCatalog?.category.id ?? null"
+      :attributes-of="attributesOf"
+      :category-name-of="categoryNameOf"
+      @created="addAttribute"
+    />
+    <NewSupplierDialog
+      v-model:visible="isNewSupplierVisible"
+      :categories="categoryOptions"
+      :default-category-id="activeCatalog?.category.id ?? null"
+      :category-name-of="categoryNameOf"
+      :categories-of-supplier="categoriesOfSupplier"
+      @added="addSupplier"
     />
   </AdminPage>
 </template>

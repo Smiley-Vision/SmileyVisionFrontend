@@ -11,5 +11,7 @@ export interface Variation {
   category_id: number
   name: string
   value_type: VariationValueType
+  /** Esfera and Cilindro: the lens batch relies on their measures, so no values can be added. */
+  has_fixed_options?: boolean
   variation_options: VariationOption[]
 }

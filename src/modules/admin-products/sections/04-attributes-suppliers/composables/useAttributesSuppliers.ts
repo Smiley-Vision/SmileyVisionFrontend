@@ -14,6 +14,8 @@ import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/
 import { useAppToast } from '@/modules/core/composables/useAppToast'
 import { getCategorySlug } from '@/modules/core/utils/productApiAdapters'
 
+import type { CategoryOption } from '../utils/categoryDots'
+
 export interface CategoryCatalog {
   slug: ProductCategorySlug
   category: ProductCategory
@@ -91,5 +93,66 @@ export function useAttributesSuppliers() {
 
   onMounted(load)
 
-  return { catalogs, activeSlug, activeCatalog, isLoading, hasError, load }
+  const catalogOf = (categoryId: number) =>
+    catalogs.value.find((catalog) => catalog.category.id === categoryId)
+
+  const attributesOf = (categoryId: number) => catalogOf(categoryId)?.attributes ?? []
+  const categoryNameOf = (categoryId: number) => catalogOf(categoryId)?.category.name ?? ''
+
+  /** The categories, in tab order, as the forms' selectors offer them. */
+  const categoryOptions = computed<CategoryOption[]>(() =>
+    catalogs.value.map(({ category, slug }) => ({ id: category.id, name: category.name, slug })),
+  )
+
+  /** Categories a supplier already belongs to. */
+  const categoriesOfSupplier = (supplierId: number) =>
+    categoryOptions.value.filter((option) =>
+      catalogOf(option.id)?.suppliers.some((supplier) => supplier.id === supplierId),
+    )
+
+  /** Shows the category where something was just added, if it isn't the one in view. */
+  function showCategory(categoryId: number) {
+    const catalog = catalogOf(categoryId)
+    if (catalog) activeSlug.value = catalog.slug
+  }
+
+  /** A freshly created attribute, at the end of its category's list (as the backend lists it). */
+  function addAttribute(attribute: Variation) {
+    catalogOf(attribute.category_id)?.attributes.push(attribute)
+    showCategory(attribute.category_id)
+  }
+
+  /** The attribute again, after new values were added to it. */
+  function replaceAttribute(attribute: Variation) {
+    const attributes = catalogOf(attribute.category_id)?.attributes
+    const index = attributes?.findIndex((candidate) => candidate.id === attribute.id) ?? -1
+    if (attributes && index !== -1) attributes[index] = attribute
+  }
+
+  /** A supplier just added to the category, kept in alphabetical order. */
+  function addSupplier(categoryId: number, supplier: Supplier) {
+    const catalog = catalogOf(categoryId)
+    if (!catalog) return
+
+    catalog.suppliers = [...catalog.suppliers, supplier].sort((a, b) =>
+      a.name.localeCompare(b.name, 'es'),
+    )
+    showCategory(categoryId)
+  }
+
+  return {
+    catalogs,
+    activeSlug,
+    activeCatalog,
+    isLoading,
+    hasError,
+    load,
+    categoryOptions,
+    attributesOf,
+    categoryNameOf,
+    categoriesOfSupplier,
+    addAttribute,
+    replaceAttribute,
+    addSupplier,
+  }
 }
