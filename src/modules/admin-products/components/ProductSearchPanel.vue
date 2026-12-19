@@ -11,15 +11,12 @@ import type { Product } from '@/modules/admin-products/interfaces/Product'
 import Spinner from '@/modules/core/components/Spinner.vue'
 
 /**
- * Product search (name + category) with pagination. It knows nothing about what happens when a
- * product is picked: each section renders its own card through the default slot.
+ * Product search (name + category) with pagination, meant to sit inside an `AdminPage`. It knows
+ * nothing about what happens when a product is picked: each section renders its own card through
+ * the default slot, which also gets the product's category name.
  */
-defineProps<{
-  title: string
-}>()
-
 defineSlots<{
-  default(props: { product: Product }): unknown
+  default(props: { product: Product; categoryName: string | undefined }): unknown
 }>()
 
 const {
@@ -41,6 +38,15 @@ const categoryOptions = computed(() => [
   ...categories.value,
 ])
 
+const categoryNames = computed(
+  () => new Map(categories.value.map((category) => [category.id, category.name])),
+)
+
+const resultsLabel = computed(() => {
+  const total = pagination.value.total
+  return total === 1 ? '1 producto' : `${total} productos`
+})
+
 const first = computed(() => (pagination.value.current_page - 1) * pagination.value.per_page)
 
 function onPageChange(event: PageState) {
@@ -58,34 +64,34 @@ onMounted(init)
 </script>
 
 <template>
-  <div class="flex flex-col lg:px-32 px-6 lg:py-10 py-6 lg:gap-y-8 gap-y-6">
-    <div class="text-4xl font-semibold text-sky-800">{{ title }}</div>
-
-    <div
-      class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-md sm:flex-row sm:items-center"
-    >
-      <IconField class="w-full sm:w-2/3">
-        <InputIcon class="pi pi-search" />
-        <InputText
-          v-model="query"
-          placeholder="Buscar por nombre..."
-          class="h-12 w-full text-base"
-          fluid
-          @input="onQueryChange"
+  <div class="flex flex-col gap-y-6">
+    <!-- Toolbar -->
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <IconField class="w-full sm:w-80">
+          <InputIcon class="pi pi-search" />
+          <InputText
+            v-model="query"
+            placeholder="Buscar por nombre..."
+            aria-label="Buscar por nombre"
+            fluid
+            @input="onQueryChange"
+          />
+        </IconField>
+        <Select
+          v-model="selectedCategoryId"
+          :options="categoryOptions"
+          option-label="name"
+          option-value="id"
+          aria-label="Categoría"
+          class="w-full sm:w-60"
+          @update:model-value="onCategoryChange"
         />
-      </IconField>
+      </div>
 
-      <div class="hidden h-10 w-px shrink-0 bg-slate-200 sm:block"></div>
-
-      <Select
-        v-model="selectedCategoryId"
-        :options="categoryOptions"
-        option-label="name"
-        option-value="id"
-        placeholder="Selecciona una categoría"
-        class="h-12 w-full sm:w-1/3"
-        @update:model-value="onCategoryChange"
-      />
+      <span v-if="!isLoading && !hasError" class="text-sm font-semibold text-slate-500">
+        {{ resultsLabel }}
+      </span>
     </div>
 
     <Spinner :is-loading="isLoading" text="Buscando productos..." />
@@ -109,11 +115,11 @@ onMounted(init)
     </div>
 
     <template v-else-if="!isLoading">
-      <div class="grid grid-cols-2 gap-4 pt-4 sm:grid-cols-3 lg:grid-cols-4 xl:gap-6">
-        <div v-for="product in products" :key="product.id">
-          <slot :product="product" />
-        </div>
-      </div>
+      <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:gap-6">
+        <li v-for="product in products" :key="product.id">
+          <slot :product="product" :category-name="categoryNames.get(product.category_id)" />
+        </li>
+      </ul>
 
       <Paginator
         v-if="pagination.last_page > 1"

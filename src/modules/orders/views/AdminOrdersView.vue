@@ -5,6 +5,7 @@ import Select from 'primevue/select'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import AdminPage from '@/modules/core/components/AdminPage.vue'
 import Spinner from '@/modules/core/components/Spinner.vue'
 import OrderCard from '@/modules/orders/components/OrderCard.vue'
 import { useAdminOrders } from '@/modules/orders/composables/useAdminOrders'
@@ -69,31 +70,28 @@ function downloadThisWeekReport() {
 </script>
 
 <template>
-  <Spinner :is-loading="isLoading" text="Cargando pedidos..." />
+  <AdminPage
+    title="Pedidos"
+    description="Dé seguimiento a los pedidos de las ópticas y descargue los reportes de ventas."
+  >
+    <template #actions>
+      <Button
+        label="Reporte del mes"
+        icon="pi pi-file-pdf"
+        outlined
+        :loading="isDownloading"
+        @click="downloadMonthlyReport"
+      />
+      <Button
+        label="Reporte de esta semana"
+        icon="pi pi-file-pdf"
+        outlined
+        :loading="isDownloading"
+        @click="downloadThisWeekReport"
+      />
+    </template>
 
-  <div v-if="!isLoading" class="flex flex-col lg:px-32 px-6 lg:py-10 py-6 lg:gap-y-8 gap-y-6">
-    <div class="flex items-center justify-between flex-wrap gap-4">
-      <h1 class="lg:text-4xl sm:text-3xl text-3xl font-bold text-sky-800">Pedidos</h1>
-
-      <div class="flex gap-2">
-        <Button
-          label="Reporte del mes"
-          icon="pi pi-file-pdf"
-          outlined
-          :loading="isDownloading"
-          @click="downloadMonthlyReport"
-        />
-        <Button
-          label="Reporte de esta semana"
-          icon="pi pi-file-pdf"
-          outlined
-          :loading="isDownloading"
-          @click="downloadThisWeekReport"
-        />
-      </div>
-    </div>
-
-    <div class="flex flex-wrap gap-4 items-end bg-white border border-slate-200 rounded-xl p-4">
+    <div class="flex flex-wrap gap-4 items-end">
       <div class="flex flex-col gap-1">
         <label class="text-xs font-semibold text-slate-500">Estado</label>
         <Select
@@ -101,6 +99,7 @@ function downloadThisWeekReport() {
           :options="STATUS_OPTIONS"
           option-label="label"
           option-value="value"
+          placeholder="Todos los estados"
           class="w-48"
           @update:model-value="applyFilters"
         />
@@ -127,7 +126,9 @@ function downloadThisWeekReport() {
       </div>
     </div>
 
-    <div v-if="orders.length > 0" class="flex flex-col gap-6">
+    <Spinner :is-loading="isLoading" text="Cargando pedidos..." />
+
+    <div v-if="!isLoading && orders.length > 0" class="flex flex-col gap-6">
       <div class="grid gap-4">
         <OrderCard v-for="order in orders" :key="order.id" :order="order">
           <template #actions>
@@ -152,7 +153,7 @@ function downloadThisWeekReport() {
     </div>
 
     <div
-      v-else
+      v-else-if="!isLoading"
       class="flex flex-col items-center gap-y-3 max-w-2xl mx-auto w-full py-24 text-center"
     >
       <div class="flex size-20 items-center justify-center rounded-full bg-sky-50 text-sky-500">
@@ -160,5 +161,5 @@ function downloadThisWeekReport() {
       </div>
       <div class="text-2xl font-semibold text-sky-800">No hay pedidos con estos filtros</div>
     </div>
-  </div>
+  </AdminPage>
 </template>

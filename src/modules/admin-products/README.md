@@ -22,6 +22,7 @@ admin-products/
     01-create-product/         # /admin/products/create, /create/lenses-batch
     02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
     03-manage-inventory/       # /admin/products/availability, /availability/:id
+    04-attributes-suppliers/   # /admin/products/attributes-suppliers (?categoria=<slug> elige pestaña)
 ```
 
 ## Reglas
@@ -37,7 +38,12 @@ admin-products/
    absolutos (`@/modules/admin-products/...`). Una sección **no** importa de otra sección.
 5. **Algo pasa a lo compartido** (`admin-products/components|composables|...`) cuando lo usan dos
    o más secciones, y no antes.
-6. **Nada de vistas "multimodo"** controladas por props de ruta. Si dos secciones comparten UI, se
+6. **Toda vista de sección se envuelve en `AdminPage`** (`@/modules/core/components/AdminPage.vue`),
+   que da el ancho, los márgenes y el encabezado comunes del panel de administración. Su
+   `breadcrumbs` parte de "Administración de productos" (con `to: { name: 'admin-products' }`),
+   sigue con el nombre de la sección tal cual aparece en el hub y, en páginas de detalle, termina
+   con el elemento actual (p. ej. `Administración de productos > Inventario > <producto>`).
+7. **Nada de vistas "multimodo"** controladas por props de ruta. Si dos secciones comparten UI, se
    extrae un componente con slots/eventos y cada sección tiene su propia vista.
 
 ## Agregar una sección
@@ -47,4 +53,5 @@ admin-products/
    `// 04 · ...`. **El `name` debe empezar con `admin-products-`**: el guard global protege como
    admin toda ruta cuyo nombre empiece con `admin`.
 3. Agregar su tarjeta a `sections` en `views/ManageProductsView.vue` (y su ícono en
-   `AdminProductActionIcon.vue`).
+   `AdminProductActionIcon.vue`). Una tarjeta sin `routeName` se muestra como "Próximamente";
+   `isNew: true` le pone la etiqueta "Nuevo" una vez que tiene ruta.
