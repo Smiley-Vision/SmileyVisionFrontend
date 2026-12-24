@@ -12,6 +12,8 @@ const CreateLensBatchView = () =>
   import('@/modules/admin-products/sections/01-create-product/views/CreateLensBatchView.vue')
 
 // 02 · Edit product
+const EditProductSearchView = () =>
+  import('@/modules/admin-products/sections/02-edit-product/views/EditProductSearchView.vue')
 const EditProductView = () =>
   import('@/modules/admin-products/sections/02-edit-product/views/EditProductView.vue')
 
@@ -56,10 +58,21 @@ export const adminProductsRoutes: RouteRecordRaw[] = [
     component: CreateLensBatchView,
   },
 
-  // 02 · Edit product (`?edit=<id>` opens that product's edit dialog)
+  // 02 · Edit product
   {
     path: '/admin/products/modify',
     name: 'admin-products-modify',
+    component: EditProductSearchView,
+    // Links from when products were edited in a dialog: `?edit=<id>`
+    beforeEnter: ({ query }) =>
+      query.edit
+        ? { name: 'admin-products-modify-form', params: { id: String(query.edit) }, replace: true }
+        : true,
+  },
+  // `?pestana=variantes` picks that tab
+  {
+    path: '/admin/products/modify/:id',
+    name: 'admin-products-modify-form',
     component: EditProductView,
   },
 

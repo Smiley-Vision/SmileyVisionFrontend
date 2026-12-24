@@ -11,20 +11,21 @@ admin-products/
     ProductSearchPanel.vue     #   búsqueda + paginación; cada sección pinta sus tarjetas por slot
     ProductSearchCard.vue      #   tarjeta de producto (link con `to`, botón sin él)
     ProductItemSelector.vue    #   grid de ítems / series de mica a seleccionar
+    SectionTabs.vue            #   pestañas de una vista; la vista guarda la activa en la URL
     ImagePickerButton.vue
     AdminProductActionIcon.vue
     ArchiveConfirmDialog.vue   #   confirmación con resumen para archivar (02) y recuperar (05)
-    ArchiveConfirmNote.vue     #   avisos de esa confirmación
+    ArchiveConfirmNote.vue     #   avisos de esa confirmación (y de otras vistas)
     HelpIconButton.vue         #   "i" junto al título que abre la ayuda de la sección
   composables/                 # compartidos por 2+ secciones
     useProductCatalog.ts       #   categorías, proveedores, variaciones
-    useAdminProductSearch.ts   #   estado de ProductSearchPanel
+    useAdminProductSearch.ts   #   estado de ProductSearchPanel, guardado en la URL
     useProductItems.ts         #   carga un producto con sus ítems y la selección actual
   utils/countLabel.ts          #   "1 ítem", "3 ítems"...
   services/  interfaces/       # API y tipos del dominio producto, compartidos
   sections/
     01-create-product/         # /admin/products/create, /create/lenses-batch
-    02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
+    02-edit-product/           # /admin/products/modify, /modify/:id (?pestana=variantes elige pestaña)
     03-manage-inventory/       # /admin/products/availability, /availability/:id
     04-attributes-suppliers/   # /admin/products/attributes-suppliers (?categoria=<slug> elige pestaña)
     05-archived/               # /admin/products/archived y /archived/{all,products,attributes,suppliers} (filtros en la URL)
@@ -50,6 +51,9 @@ admin-products/
    con el elemento actual (p. ej. `Administración de productos > Inventario > <producto>`).
 7. **Nada de vistas "multimodo"** controladas por props de ruta. Si dos secciones comparten UI, se
    extrae un componente con slots/eventos y cada sección tiene su propia vista.
+
+8. **Una vista que edita avisa antes de perder cambios:** `useUnsavedChanges` y
+   `UnsavedChangesDialog` (en `core`).
 
 ## Agregar una sección
 

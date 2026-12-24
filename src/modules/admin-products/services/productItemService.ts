@@ -37,6 +37,8 @@ interface LensBatchResult {
   product: Product
   created_count: number
   skipped_count: number
+  /** How many of the skipped ones exist but are archived. */
+  archived_count: number
   total_count: number
 }
 

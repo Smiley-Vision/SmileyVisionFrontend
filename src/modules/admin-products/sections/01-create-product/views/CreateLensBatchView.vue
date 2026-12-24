@@ -3,6 +3,7 @@ import Button from 'primevue/button'
 import Select from 'primevue/select'
 import { computed, onMounted, ref } from 'vue'
 
+import ArchiveConfirmNote from '@/modules/admin-products/components/ArchiveConfirmNote.vue'
 import { useProductCatalog } from '@/modules/admin-products/composables/useProductCatalog'
 import type { Product } from '@/modules/admin-products/interfaces/Product'
 import { getProductsByCategoryService } from '@/modules/admin-products/services/productCatalogService'
@@ -21,7 +22,13 @@ const isLoading = ref(true)
 const isSubmitting = ref(false)
 const micasProducts = ref<Product[]>([])
 const selectedProductId = ref<number | null>(null)
-const batchResult = ref<{ created: number; skipped: number; total: number } | null>(null)
+const batchResult = ref<{
+  productId: number
+  created: number
+  skipped: number
+  archived: number
+  total: number
+} | null>(null)
 
 const series = computed(() => lensSeries.series[0])
 const seriesErrors = computed(() => lensSeries.rowErrors.value[0] ?? [])
@@ -62,8 +69,10 @@ async function submitBatch() {
     })
 
     batchResult.value = {
+      productId: response.data.product.id,
       created: response.data.created_count,
       skipped: response.data.skipped_count,
+      archived: response.data.archived_count,
       total: response.data.total_count,
     }
 
@@ -156,6 +165,22 @@ onMounted(async () => {
       <div class="text-sm text-emerald-800">Ítems creados: {{ batchResult.created }}</div>
       <div class="text-sm text-emerald-800">Ítems ya existentes: {{ batchResult.skipped }}</div>
       <div class="text-sm text-emerald-800">Combinaciones procesadas: {{ batchResult.total }}</div>
+      <ArchiveConfirmNote v-if="batchResult.archived" tone="warning">
+        {{
+          batchResult.archived === 1
+            ? 'Uno de los ítems ya existentes está archivado y no se muestra en la tienda.'
+            : `${batchResult.archived} de los ítems ya existentes están archivados y no se muestran en la tienda.`
+        }}
+        Puede recuperarlos en
+        <RouterLink
+          :to="{
+            name: 'admin-products-archived-products',
+            query: { pestana: 'items', producto: batchResult.productId },
+          }"
+          class="font-bold underline"
+          >Archivados → Productos</RouterLink
+        >.
+      </ArchiveConfirmNote>
     </div>
   </div>
 </template>

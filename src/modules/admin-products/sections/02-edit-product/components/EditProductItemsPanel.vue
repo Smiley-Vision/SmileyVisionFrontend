@@ -16,7 +16,11 @@ import ArchiveItemDialog from './ArchiveItemDialog.vue'
 
 const props = defineProps<{
   productId: number
+  /** Asks whether what is unsaved can be discarded. */
+  askDiscard: () => Promise<boolean>
 }>()
+
+const isDirty = defineModel<boolean>('isDirty', { required: true })
 
 const {
   isLoading,
@@ -81,11 +85,29 @@ function archive(item: ProductItem | null) {
   openArchive(item)
 }
 
+/** Archiving it takes away what is being edited, unless other lenses of its series remain. */
+const losesChanges = computed(
+  () => isFormModified.value && (!isLensProduct.value || lensOptions.value.length === 1),
+)
+
+watch(isFormModified, (isModified) => (isDirty.value = isModified), { immediate: true })
+
+/** Picking another variant replaces the fields, so it asks first if they were edited. */
+async function pickProductItem(itemId: number) {
+  if (itemId === selectedProductItemId.value) return
+  if (!isFormModified.value || (await props.askDiscard())) selectProductItem(itemId)
+}
+
+async function pickLensSeries(seriesKey: string) {
+  if (seriesKey === selectedLensSeriesKey.value) return
+  if (!isFormModified.value || (await props.askDiscard())) selectLensSeries(seriesKey)
+}
+
 onMounted(loadData)
 </script>
 
 <template>
-  <div class="w-full max-w-5xl">
+  <div>
     <Spinner :is-loading="isLoading" text="Cargando ítems..." />
 
     <div v-if="!isLoading && hasError" class="flex flex-col items-center gap-y-3 py-12 text-center">
@@ -127,8 +149,8 @@ onMounted(loadData)
           :selected-lens-series-key="selectedLensSeriesKey"
           :selected-product-item-id="selectedProductItemId"
           :fallback-image-path="product?.image_path ?? ''"
-          @select-lens-series="selectLensSeries"
-          @select-product-item="selectProductItem"
+          @select-lens-series="pickLensSeries"
+          @select-product-item="pickProductItem"
         >
           <template #series="{ series }">
             <span class="text-sm font-medium text-slate-600"
@@ -214,6 +236,7 @@ onMounted(loadData)
       :sku="itemToArchive.SKU"
       :detail="getItemDetail(itemToArchive)"
       :is-last-item="isLastItem"
+      :has-unsaved-changes="losesChanges"
       :is-submitting="isArchiving"
       @confirm="confirmArchive"
     />

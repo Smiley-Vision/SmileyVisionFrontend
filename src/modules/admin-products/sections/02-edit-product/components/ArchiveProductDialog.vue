@@ -9,6 +9,8 @@ import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
 const props = defineProps<{
   productName: string
   preview: ProductArchivePreview | null
+  /** In the items, which are archived too. */
+  hasUnsavedChanges: boolean
   isSubmitting: boolean
 }>()
 
@@ -48,6 +50,9 @@ const confirmLabel = computed(() =>
     >? Dejará de mostrarse en la tienda junto con todos sus ítems.
 
     <template #notes>
+      <ArchiveConfirmNote v-if="hasUnsavedChanges" tone="warning">
+        Hay cambios sin guardar en sus variantes: se perderán al archivar.
+      </ArchiveConfirmNote>
       <ArchiveConfirmNote tone="info">
         Podrá consultarlos y recuperarlos en <strong>Archivados → Productos</strong>.
         <template v-if="preview?.archived_items_count">

@@ -193,10 +193,6 @@ export function useEditProductItems(productId: number) {
     try {
       await Promise.all([items.load(), loadArchivedCount()])
       refreshFieldsFromSelection()
-
-      if (!items.hasProductItems.value) {
-        notify('warn', 'Atención', 'Este producto no tiene variantes activas que editar.')
-      }
     } catch (error) {
       hasError.value = true
       notify(

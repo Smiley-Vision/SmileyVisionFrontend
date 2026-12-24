@@ -9,6 +9,8 @@ defineProps<{
   detail: string
   /** No other item of the product is active. */
   isLastItem: boolean
+  /** Edits that go away with the item. */
+  hasUnsavedChanges: boolean
   isSubmitting: boolean
 }>()
 
@@ -37,6 +39,9 @@ const ROWS = [{ label: 'Ítems', value: 1 }]
     Dejará de mostrarse en la tienda.
 
     <template #notes>
+      <ArchiveConfirmNote v-if="hasUnsavedChanges" tone="warning">
+        Hay cambios sin guardar en este ítem: se perderán al archivarlo.
+      </ArchiveConfirmNote>
       <ArchiveConfirmNote v-if="isLastItem" tone="warning">
         Es el único ítem activo de <strong>{{ productName }}</strong
         >: el producto seguirá en la tienda, pero como no disponible. Si quiere retirarlo por

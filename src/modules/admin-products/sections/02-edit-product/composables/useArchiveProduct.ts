@@ -1,19 +1,26 @@
 import { ref } from 'vue'
 
+import type { Product } from '@/modules/admin-products/interfaces/Product'
 import {
   type ProductArchivePreview,
   archiveProductService,
   getProductArchivePreviewService,
+  recoverProductService,
 } from '@/modules/admin-products/services/archivingService'
+import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
 
-/**
- * Archives a base product, after showing how many items go with it (RF-PROD-002). `onArchived`
- * gets how many of them were archived.
- */
-export function useArchiveProduct(productId: number, onArchived: (itemsCount: number) => void) {
+import { useArchivedToast } from './useArchivedToast'
+
+/** Archives a base product, after showing how many items go with it (RF-PROD-002). */
+export function useArchiveProduct(
+  getProduct: () => Product,
+  onArchived: () => void,
+  onUndone: () => void,
+) {
   const notify = useAppToast()
+  const notifyArchived = useArchivedToast()
 
   const isOpen = ref(false)
   const isSubmitting = ref(false)
@@ -25,7 +32,7 @@ export function useArchiveProduct(productId: number, onArchived: (itemsCount: nu
     isOpen.value = true
 
     try {
-      preview.value = await getProductArchivePreviewService(productId)
+      preview.value = await getProductArchivePreviewService(getProduct().id)
     } catch (error) {
       isOpen.value = false
       notify(
@@ -37,12 +44,22 @@ export function useArchiveProduct(productId: number, onArchived: (itemsCount: nu
   }
 
   async function confirm() {
+    const { id, name } = getProduct()
     isSubmitting.value = true
 
     try {
-      const { items_count } = await archiveProductService(productId)
+      const { items_count } = await archiveProductService(id)
       isOpen.value = false
-      onArchived(items_count)
+      onArchived()
+      notifyArchived({
+        summary: 'Producto archivado',
+        message: items_count
+          ? `Se archivaron ${name} y ${itemsLabel(items_count)}.`
+          : `Se archivó ${name}.`,
+        to: { name: 'admin-products-archived-products', query: { buscar: name } },
+        undo: () => recoverProductService(id),
+        onUndone,
+      })
     } catch (error) {
       notify(
         'error',

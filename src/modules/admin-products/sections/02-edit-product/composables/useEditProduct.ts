@@ -18,6 +18,8 @@ export function useEditProduct(productId: number) {
   const isLoading = ref(true)
   const isSubmitting = ref(false)
   const hasError = ref(false)
+  /** Changes when the product is archived or recovered: its items did too. */
+  const revision = ref(0)
 
   async function loadProduct() {
     isLoading.value = true
@@ -56,12 +58,20 @@ export function useEditProduct(productId: number) {
     }
   }
 
+  function setArchived(isArchived: boolean) {
+    if (!product.value) return
+    product.value = { ...product.value, is_archived: isArchived }
+    revision.value += 1
+  }
+
   return {
     product,
     isLoading,
     isSubmitting,
     hasError,
+    revision,
     loadProduct,
     submitUpdate,
+    setArchived,
   }
 }
