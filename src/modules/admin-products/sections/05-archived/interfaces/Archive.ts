@@ -44,6 +44,33 @@ export interface ArchivedItem {
   reasons: ItemArchiveReason[]
 }
 
+export interface ArchivedVariationOption {
+  id: number
+  value: string
+  variation: NamedEntity
+  category: NamedEntity
+  archived_at: string
+  /** Items archived because of this value. */
+  affected_items_count: number
+}
+
+/** Suppliers are archived per category: the pair identifies the entity. */
+export interface ArchivedSupplier {
+  supplier: NamedEntity
+  category: NamedEntity
+  archived_at: string
+  /** Products archived because of the supplier, and items archived because of those products. */
+  affected_products_count: number
+  affected_items_count: number
+}
+
+/** An archived entity of any type. */
+export type ArchivedEntity =
+  | { type: 'product'; entity: ArchivedProduct }
+  | { type: 'item'; entity: ArchivedItem }
+  | { type: 'variation_option'; entity: ArchivedVariationOption }
+  | { type: 'supplier'; entity: ArchivedSupplier }
+
 /** Archived elements per entity. */
 export interface ArchiveSummary {
   products: number
@@ -52,8 +79,12 @@ export interface ArchiveSummary {
   suppliers: number
 }
 
-/** Suppliers with archived products and products with archived items. */
+/**
+ * Suppliers with archived products, products with archived items and attributes with archived
+ * values.
+ */
 export interface ArchiveFilterOptions {
   suppliers: NamedEntity[]
   products: NamedEntity[]
+  variations: (NamedEntity & { category_id: number })[]
 }

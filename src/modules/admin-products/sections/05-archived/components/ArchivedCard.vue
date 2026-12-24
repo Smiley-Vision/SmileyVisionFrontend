@@ -1,42 +1,38 @@
 <script setup lang="ts">
-import vTooltip from 'primevue/tooltip'
-import { computed, ref, useId } from 'vue'
-
-import { useAppToast } from '@/modules/core/composables/useAppToast'
+import { ref, useId } from 'vue'
 
 import type { ArchiveReason } from '../interfaces/Archive'
-import { type RecoveryBlocker, blockerMessage, canRecoverManually } from '../utils/archive'
+import type { RecoveryBlocker } from '../utils/archive'
 import ArchiveReasonTags from './ArchiveReasonTags.vue'
+import RecoverButton from './RecoverButton.vue'
 
 /**
- * Expandable card of an archived entity: name, reasons and "Recuperar"; when expanded, its
- * details (default slot) and what keeps it from being recovered.
+ * Expandable card of an archived entity: name, reasons (or its category, for the entities that
+ * can only be archived individually) and "Recuperar"; when expanded, its details (default slot)
+ * and what keeps it from being recovered.
  */
-const props = defineProps<{
+defineProps<{
   name: string
   reasons: ArchiveReason[]
   blockers: RecoveryBlocker[]
+  category?: string
 }>()
 
 const emit = defineEmits<{
   expand: []
 }>()
 
-const notify = useAppToast()
 const detailsId = useId()
 const isExpanded = ref(false)
-
-const isRecoverable = computed(() => canRecoverManually(props.reasons))
-const blockedTooltip = computed(() => props.blockers.map(blockerMessage).join('\n'))
+/** The details stay in the page once shown, so what they load isn't requested again. */
+const hasBeenExpanded = ref(false)
 
 function toggle() {
   isExpanded.value = !isExpanded.value
-  if (isExpanded.value) emit('expand')
-}
+  if (!isExpanded.value) return
 
-// TODO: open the recovery dialog once it exists.
-function recover() {
-  notify('info', 'Próximamente', 'La recuperación de elementos archivados aún no está disponible.')
+  hasBeenExpanded.value = true
+  emit('expand')
 }
 </script>
 
@@ -66,29 +62,21 @@ function recover() {
             <span class="min-w-0 break-words">{{ name }}</span>
           </button>
         </h3>
-        <ArchiveReasonTags :reasons="reasons" />
+        <span
+          v-if="category"
+          class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600"
+        >
+          {{ category }}
+        </span>
+        <ArchiveReasonTags v-else :reasons="reasons" />
       </div>
 
-      <!-- A disabled button fires no mouse events, so the tooltip goes on its wrapper -->
-      <span
-        v-tooltip.top="{ value: blockedTooltip, disabled: isRecoverable }"
-        class="relative z-10 shrink-0"
-      >
-        <Button
-          label="Recuperar"
-          :icon="isRecoverable ? 'pi pi-undo' : 'pi pi-lock'"
-          :severity="isRecoverable ? undefined : 'secondary'"
-          variant="outlined"
-          size="small"
-          :disabled="!isRecoverable"
-          :aria-label="`Recuperar ${name}`"
-          @click="recover"
-        />
-      </span>
+      <RecoverButton :name="name" :reasons="reasons" :blockers="blockers" class="relative z-10" />
     </header>
 
     <div
-      v-if="isExpanded"
+      v-if="hasBeenExpanded"
+      v-show="isExpanded"
       :id="detailsId"
       class="flex flex-col gap-y-4 px-5 pb-5 text-slate-600 sm:px-6 sm:pl-12"
     >
@@ -103,9 +91,8 @@ function recover() {
         <span>
           No se puede recuperar de forma individual mientras {{ blocker.subject }}
           <strong>{{ blocker.name }}</strong> siga archivado. Recupérelo desde
-          <RouterLink v-if="blocker.to" :to="blocker.to" class="font-bold text-sky-700 underline"
+          <RouterLink :to="blocker.to" class="font-bold text-sky-700 underline"
             >Archivados → {{ blocker.section }}</RouterLink
-          ><strong v-else>Archivados → {{ blocker.section }}</strong
           >.
         </span>
       </p>

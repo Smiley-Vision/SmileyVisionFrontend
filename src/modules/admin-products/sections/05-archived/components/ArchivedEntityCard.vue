@@ -12,39 +12,25 @@ defineProps<{
   /** What `count` counts, e.g. "entidades" or "2 base · 4 ítems". */
   countDetail: string
   loading: boolean
-  /** The entity's view. Without one the card can't be opened yet. */
-  to?: RouteLocationRaw
+  /** The entity's view. */
+  to: RouteLocationRaw
 }>()
 </script>
 
 <template>
-  <component
-    :is="to ? 'RouterLink' : 'div'"
+  <RouterLink
     :to="to"
-    class="group flex h-full items-center gap-x-5 rounded-2xl border border-sky-100 bg-white p-6 shadow-sm transition duration-200"
-    :class="{
-      'hover:-translate-y-1 hover:border-sky-300 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600':
-        to,
-    }"
+    class="group flex h-full items-center gap-x-5 rounded-2xl border border-sky-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-sky-300 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
   >
     <span
-      class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 transition-colors duration-200"
-      :class="{ 'group-hover:bg-sky-100': to }"
+      class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 transition-colors duration-200 group-hover:bg-sky-100"
       aria-hidden="true"
     >
       <i class="pi text-2xl" :class="icon" />
     </span>
 
     <div class="flex min-w-0 flex-1 flex-col gap-y-1">
-      <h2 class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl font-bold text-sky-800">
-        {{ label }}
-        <span
-          v-if="!to"
-          class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-500"
-        >
-          Próximamente
-        </span>
-      </h2>
+      <h2 class="text-xl font-bold text-sky-800">{{ label }}</h2>
       <p class="text-sm leading-6 text-slate-600 md:text-base">{{ description }}</p>
     </div>
 
@@ -57,5 +43,5 @@ defineProps<{
       <span class="text-sm text-slate-500">{{ countDetail }}</span>
     </p>
     <span v-else class="shrink-0 text-2xl text-slate-400" aria-label="Conteo no disponible">—</span>
-  </component>
+  </RouterLink>
 </template>

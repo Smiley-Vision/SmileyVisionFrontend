@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ArchivedItem, ItemArchiveReason } from '../interfaces/Archive'
+import type { ArchivedItem, ArchivedProduct, ItemArchiveReason } from '../interfaces/Archive'
 import {
   archivedItemName,
   blockerMessage,
   canRecoverManually,
   itemBlockers,
+  productBlockers,
   reasonLabel,
+  reasonsAfterProduct,
+  reasonsAfterSupplier,
+  reasonsAfterValue,
+  toEntityRow,
 } from './archive'
 
 const red = { id: 7, variation: 'Color', value: 'Rojo' }
@@ -70,5 +75,77 @@ describe('itemBlockers', () => {
       'No se puede recuperar de forma individual mientras el producto base Armazón modelo A siga archivado. Recupérelo desde Archivados → Productos.',
       'No se puede recuperar de forma individual mientras el valor Color: Rojo siga archivado. Recupérelo desde Archivados → Atributos.',
     ])
+  })
+})
+
+const product = (reasons: ArchivedProduct['reasons']): ArchivedProduct => ({
+  id: 3,
+  name: 'Equipo modelo A',
+  category: { id: 30, name: 'Equipos' },
+  supplier: { id: 10, name: 'Vision Tec' },
+  archived_at: '2026-12-02T06:00:00.000000Z',
+  archived_items_count: 1,
+  reasons,
+})
+
+const bySupplier = { type: 'supplier', label: 'Proveedor padre archivado' } as const
+
+describe('productBlockers', () => {
+  it('links to the supplier in the product category', () => {
+    expect(productBlockers(product([bySupplier]))[0].to).toEqual({
+      name: 'admin-products-archived-suppliers',
+      query: { buscar: 'Vision Tec', categoria: '30' },
+    })
+  })
+})
+
+describe('what stays archived after a recovery', () => {
+  const metalArchived: ItemArchiveReason = {
+    ...redArchived,
+    variation_option: { id: 9, variation: 'Material', value: 'Metal' },
+  }
+
+  it('is nothing when the recovered origin was the only reason', () => {
+    expect(reasonsAfterValue(item([redArchived]), red.id)).toEqual([])
+    expect(reasonsAfterProduct(item([baseProduct]))).toEqual([])
+    expect(reasonsAfterSupplier(product([bySupplier]))).toEqual([])
+  })
+
+  it('is every other reason', () => {
+    expect(
+      reasonsAfterValue(item([individually, baseProduct, redArchived, metalArchived]), red.id),
+    ).toEqual([
+      'Archivado individualmente',
+      'Producto base archivado',
+      'Otro valor de atributo archivado: Material Metal',
+    ])
+    expect(reasonsAfterProduct(item([baseProduct, redArchived]))).toEqual([
+      'Valor de atributo archivado: Color Rojo',
+    ])
+    expect(
+      reasonsAfterSupplier(
+        product([bySupplier, { type: 'individually', label: 'Archivado individualmente' }]),
+      ),
+    ).toEqual(['Archivado individualmente'])
+  })
+})
+
+describe('toEntityRow', () => {
+  it('tells apart the same supplier archived in two categories', () => {
+    const row = (id: number, name: string) =>
+      toEntityRow({
+        type: 'supplier',
+        entity: {
+          supplier: { id: 10, name: 'Vision Tec' },
+          category: { id, name },
+          archived_at: '2026-12-02T06:00:00.000000Z',
+          affected_products_count: 0,
+          affected_items_count: 0,
+        },
+      })
+
+    expect(row(2, 'Armazones').key).not.toBe(row(3, 'Equipos').key)
+    expect(row(3, 'Equipos')).toMatchObject({ name: 'Vision Tec', detail: 'Equipos' })
+    expect(canRecoverManually(row(3, 'Equipos').reasons)).toBe(true)
   })
 })

@@ -78,6 +78,5 @@ function selectTab(tab: Tab) {
       />
       <ArchivedItemsPanel v-else :categories="categories" :products="products" />
     </div>
-
   </AdminPage>
 </template>

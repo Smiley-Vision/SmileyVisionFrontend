@@ -16,7 +16,7 @@ interface EntityCard {
   icon: string
   count: number | null
   countDetail: string
-  to?: RouteLocationRaw
+  to: RouteLocationRaw
 }
 
 const { isHelpVisible } = useArchivedHelp()
@@ -25,7 +25,6 @@ const { summary, isLoading, hasError, load } = useArchiveSummary()
 const plural = (count: number | undefined, singular: string, pluralForm: string) =>
   count === 1 ? singular : pluralForm
 
-/** Todos, Atributos and Proveedores only need a `to` once their views exist. */
 const cards = computed<EntityCard[]>(() => {
   const counts = summary.value
   const productsTotal = counts && counts.products + counts.items
@@ -39,6 +38,7 @@ const cards = computed<EntityCard[]>(() => {
       icon: 'pi-clone',
       count: total,
       countDetail: plural(total ?? 0, 'entidad', 'entidades'),
+      to: { name: 'admin-products-archived-all' },
     },
     {
       label: 'Productos',
@@ -54,6 +54,7 @@ const cards = computed<EntityCard[]>(() => {
       icon: 'pi-tag',
       count: counts && counts.variation_options,
       countDetail: plural(counts?.variation_options, 'valor', 'valores'),
+      to: { name: 'admin-products-archived-attributes' },
     },
     {
       label: 'Proveedores',
@@ -61,6 +62,7 @@ const cards = computed<EntityCard[]>(() => {
       icon: 'pi-truck',
       count: counts && counts.suppliers,
       countDetail: plural(counts?.suppliers, 'proveedor', 'proveedores'),
+      to: { name: 'admin-products-archived-suppliers' },
     },
   ]
 })

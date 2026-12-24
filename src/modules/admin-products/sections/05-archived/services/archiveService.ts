@@ -3,8 +3,11 @@ import smileyApi from '@/modules/core/api/smileyApi'
 import type {
   ArchiveFilterOptions,
   ArchiveSummary,
+  ArchivedEntity,
   ArchivedItem,
   ArchivedProduct,
+  ArchivedSupplier,
+  ArchivedVariationOption,
 } from '../interfaces/Archive'
 
 interface ApiItemResponse<T> {
@@ -42,4 +45,24 @@ export async function getArchivedProductsService(params: ArchiveListParams) {
 
 export async function getArchivedItemsService(params: ArchiveListParams) {
   return (await smileyApi.get<PaginatedResponse<ArchivedItem>>('/archive/items', { params })).data
+}
+
+export async function getArchivedVariationOptionsService(params: ArchiveListParams) {
+  return (
+    await smileyApi.get<PaginatedResponse<ArchivedVariationOption>>('/archive/variation-options', {
+      params,
+    })
+  ).data
+}
+
+export async function getArchivedSuppliersService(params: ArchiveListParams) {
+  return (
+    await smileyApi.get<PaginatedResponse<ArchivedSupplier>>('/archive/suppliers', { params })
+  ).data
+}
+
+/** Archived entities of every type together. */
+export async function getArchivedEntitiesService(params: ArchiveListParams) {
+  return (await smileyApi.get<PaginatedResponse<ArchivedEntity>>('/archive/entities', { params }))
+    .data
 }

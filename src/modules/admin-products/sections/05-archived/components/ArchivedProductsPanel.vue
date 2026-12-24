@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { parseId, parseOneOf, useArchivedList } from '../composables/useArchivedList'
-import type { NamedEntity, ProductArchiveReasonType } from '../interfaces/Archive'
+import type { NamedEntity } from '../interfaces/Archive'
 import { getArchivedProductsService } from '../services/archiveService'
+import { reasonOptions, toOptions } from '../utils/archive'
 import ArchivedFilterSelect from './ArchivedFilterSelect.vue'
 import ArchivedListPanel from './ArchivedListPanel.vue'
 import ArchivedProductCard from './ArchivedProductCard.vue'
@@ -12,13 +13,7 @@ defineProps<{
   suppliers: NamedEntity[]
 }>()
 
-const REASONS: { value: ProductArchiveReasonType; label: string }[] = [
-  { value: 'individually', label: 'Archivado individualmente' },
-  { value: 'supplier', label: 'Proveedor padre archivado' },
-]
-
-const toOptions = (entities: NamedEntity[]) =>
-  entities.map(({ id, name }) => ({ value: id, label: name }))
+const REASONS = reasonOptions('individually', 'supplier')
 
 const {
   entries,
@@ -43,6 +38,7 @@ const {
 <template>
   <ArchivedListPanel
     :entries="entries"
+    :key-of="(entry) => entry.id"
     :pagination="pagination"
     :is-loading="isLoading"
     :has-error="hasError"

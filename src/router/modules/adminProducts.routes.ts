@@ -30,6 +30,12 @@ const ArchivedView = () =>
   import('@/modules/admin-products/sections/05-archived/views/ArchivedView.vue')
 const ArchivedProductsView = () =>
   import('@/modules/admin-products/sections/05-archived/views/ArchivedProductsView.vue')
+const ArchivedAttributesView = () =>
+  import('@/modules/admin-products/sections/05-archived/views/ArchivedAttributesView.vue')
+const ArchivedSuppliersView = () =>
+  import('@/modules/admin-products/sections/05-archived/views/ArchivedSuppliersView.vue')
+const ArchivedAllView = () =>
+  import('@/modules/admin-products/sections/05-archived/views/ArchivedAllView.vue')
 
 export const adminProductsRoutes: RouteRecordRaw[] = [
   {
@@ -82,10 +88,25 @@ export const adminProductsRoutes: RouteRecordRaw[] = [
     name: 'admin-products-archived',
     component: ArchivedView,
   },
-  // `?pestana=items` picks the items tab; the filters and the page also live in the query
+  // The filters and the page of every list live in the query; `?pestana=items` picks that tab
   {
     path: '/admin/products/archived/products',
     name: 'admin-products-archived-products',
     component: ArchivedProductsView,
+  },
+  {
+    path: '/admin/products/archived/attributes',
+    name: 'admin-products-archived-attributes',
+    component: ArchivedAttributesView,
+  },
+  {
+    path: '/admin/products/archived/suppliers',
+    name: 'admin-products-archived-suppliers',
+    component: ArchivedSuppliersView,
+  },
+  {
+    path: '/admin/products/archived/all',
+    name: 'admin-products-archived-all',
+    component: ArchivedAllView,
   },
 ]

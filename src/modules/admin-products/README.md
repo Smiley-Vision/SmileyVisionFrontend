@@ -24,7 +24,7 @@ admin-products/
     02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
     03-manage-inventory/       # /admin/products/availability, /availability/:id
     04-attributes-suppliers/   # /admin/products/attributes-suppliers (?categoria=<slug> elige pestaña)
-    05-archived/               # /admin/products/archived, /archived/products (pestaña y filtros en la URL)
+    05-archived/               # /admin/products/archived y /archived/{all,products,attributes,suppliers} (filtros en la URL)
 ```
 
 ## Reglas
