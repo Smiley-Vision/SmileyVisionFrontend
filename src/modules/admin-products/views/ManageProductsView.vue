@@ -17,7 +17,7 @@ interface HubSection {
 /**
  * Entry point of the admin's product management. One card per section under `sections/`, in
  * the same order as the folders. The grid takes up to three cards per row, so new sections
- * (Archivados, Sucursales) only need an entry here.
+ * (Sucursales) only need an entry here.
  */
 const sections: HubSection[] = [
   {
@@ -43,6 +43,12 @@ const sections: HubSection[] = [
     description: 'Administre los catálogos de variaciones y los proveedores de los productos.',
     icon: 'attributes',
     routeName: 'admin-products-attributes-suppliers',
+  },
+  {
+    label: 'Archivados',
+    description: 'Consulte los productos, ítems, valores de atributo y proveedores archivados.',
+    icon: 'archived',
+    routeName: 'admin-products-archived',
   },
 ]
 </script>

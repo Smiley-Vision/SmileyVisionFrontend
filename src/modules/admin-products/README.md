@@ -13,6 +13,7 @@ admin-products/
     ProductItemSelector.vue    #   grid de ítems / series de mica a seleccionar
     ImagePickerButton.vue
     AdminProductActionIcon.vue
+    HelpIconButton.vue         #   "i" junto al título que abre la ayuda de la sección
   composables/                 # compartidos por 2+ secciones
     useProductCatalog.ts       #   categorías, proveedores, variaciones
     useAdminProductSearch.ts   #   estado de ProductSearchPanel
@@ -23,6 +24,7 @@ admin-products/
     02-edit-product/           # /admin/products/modify (?edit=<id> abre el diálogo)
     03-manage-inventory/       # /admin/products/availability, /availability/:id
     04-attributes-suppliers/   # /admin/products/attributes-suppliers (?categoria=<slug> elige pestaña)
+    05-archived/               # /admin/products/archived, /archived/products (pestaña y filtros en la URL)
 ```
 
 ## Reglas
@@ -48,9 +50,9 @@ admin-products/
 
 ## Agregar una sección
 
-1. Crear `sections/04-<nombre>/views/<Nombre>View.vue` (y lo demás que necesite).
+1. Crear `sections/NN-<nombre>/views/<Nombre>View.vue` (y lo demás que necesite).
 2. Registrar sus rutas en `src/router/modules/adminProducts.routes.ts`, en un bloque
-   `// 04 · ...`. **El `name` debe empezar con `admin-products-`**: el guard global protege como
+   `// NN · ...`. **El `name` debe empezar con `admin-products-`**: el guard global protege como
    admin toda ruta cuyo nombre empiece con `admin`.
 3. Agregar su tarjeta a `sections` en `views/ManageProductsView.vue` (y su ícono en
    `AdminProductActionIcon.vue`). Una tarjeta sin `routeName` se muestra como "Próximamente";

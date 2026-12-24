@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
+import HelpIconButton from '@/modules/admin-products/components/HelpIconButton.vue'
 import type { Supplier } from '@/modules/admin-products/interfaces/Supplier'
 import type { Variation } from '@/modules/admin-products/interfaces/Variation'
 import AdminPage from '@/modules/core/components/AdminPage.vue'
@@ -64,15 +65,7 @@ const supplierDetail = (supplier: Supplier) =>
     ]"
   >
     <template #title-append>
-      <button
-        type="button"
-        class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-sky-600 text-sky-600 transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-        aria-label="Ayuda sobre atributos y proveedores"
-        title="Ayuda"
-        @click="isHelpVisible = true"
-      >
-        <i class="pi pi-info text-base font-bold" aria-hidden="true" />
-      </button>
+      <HelpIconButton label="Ayuda sobre atributos y proveedores" @click="isHelpVisible = true" />
     </template>
 
     <div

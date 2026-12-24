@@ -25,6 +25,12 @@ const ProductInventoryView = () =>
 const AttributesSuppliersView = () =>
   import('@/modules/admin-products/sections/04-attributes-suppliers/views/AttributesSuppliersView.vue')
 
+// 05 · Archived
+const ArchivedView = () =>
+  import('@/modules/admin-products/sections/05-archived/views/ArchivedView.vue')
+const ArchivedProductsView = () =>
+  import('@/modules/admin-products/sections/05-archived/views/ArchivedProductsView.vue')
+
 export const adminProductsRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/products',
@@ -68,5 +74,18 @@ export const adminProductsRoutes: RouteRecordRaw[] = [
     path: '/admin/products/attributes-suppliers',
     name: 'admin-products-attributes-suppliers',
     component: AttributesSuppliersView,
+  },
+
+  // 05 · Archived
+  {
+    path: '/admin/products/archived',
+    name: 'admin-products-archived',
+    component: ArchivedView,
+  },
+  // `?pestana=items` picks the items tab; the filters and the page also live in the query
+  {
+    path: '/admin/products/archived/products',
+    name: 'admin-products-archived-products',
+    component: ArchivedProductsView,
   },
 ]

@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * `archived` and `branches` are drawn ahead of their sections (Archivados, Sucursales) so the
- * whole set shares one style; they are not used by the hub yet.
+ * `branches` is drawn ahead of its section (Sucursales) so the whole set shares one style; it is
+ * not used by the hub yet.
  */
 export type AdminProductActionVariant =
   'create' | 'modify' | 'availability' | 'attributes' | 'archived' | 'branches'
