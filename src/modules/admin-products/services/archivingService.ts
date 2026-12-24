@@ -21,3 +21,13 @@ export async function archiveProductService(productId: number) {
 export async function archiveItemService(itemId: number) {
   await smileyApi.post(`/product-items/${itemId}/archive`)
 }
+
+/** Recovers the product and answers how many of its items came back with it. */
+export async function recoverProductService(productId: number) {
+  return (await smileyApi.post<{ data: { items_count: number } }>(`/products/${productId}/recover`))
+    .data.data
+}
+
+export async function recoverItemService(itemId: number) {
+  await smileyApi.post(`/product-items/${itemId}/recover`)
+}

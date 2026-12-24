@@ -3,9 +3,8 @@ import { computed } from 'vue'
 
 import ArchiveConfirmDialog from '@/modules/admin-products/components/ArchiveConfirmDialog.vue'
 import ArchiveConfirmNote from '@/modules/admin-products/components/ArchiveConfirmNote.vue'
+import type { ProductArchivePreview } from '@/modules/admin-products/services/archivingService'
 import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
-
-import type { ProductArchivePreview } from '../services/archivingService'
 
 const props = defineProps<{
   productName: string

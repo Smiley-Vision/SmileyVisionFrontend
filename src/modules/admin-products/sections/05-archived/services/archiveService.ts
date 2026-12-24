@@ -73,14 +73,3 @@ export async function getProductRecoveryPreviewService(productId: number) {
     await smileyApi.get<ApiItemResponse<ProductRecoveryPreview>>(`/products/${productId}/recover`)
   ).data.data
 }
-
-/** Recovers the product and answers how many of its items came back with it. */
-export async function recoverProductService(productId: number) {
-  return (
-    await smileyApi.post<ApiItemResponse<{ items_count: number }>>(`/products/${productId}/recover`)
-  ).data.data
-}
-
-export async function recoverItemService(itemId: number) {
-  await smileyApi.post(`/product-items/${itemId}/recover`)
-}

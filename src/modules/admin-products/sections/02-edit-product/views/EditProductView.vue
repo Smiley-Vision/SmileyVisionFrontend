@@ -4,18 +4,38 @@ import { ref } from 'vue'
 
 import ProductSearchCard from '@/modules/admin-products/components/ProductSearchCard.vue'
 import ProductSearchPanel from '@/modules/admin-products/components/ProductSearchPanel.vue'
+import type { Product } from '@/modules/admin-products/interfaces/Product'
+import { recoverProductService } from '@/modules/admin-products/services/archivingService'
+import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
 import AdminPage from '@/modules/core/components/AdminPage.vue'
 
 import EditProductForm from '../components/EditProductForm.vue'
+import { useArchivedToast } from '../composables/useArchivedToast'
 import { useEditProductModal } from '../composables/useEditProductModal'
 
 const searchPanelRef = ref<InstanceType<typeof ProductSearchPanel> | null>(null)
 
 const { selectedProductId, isOpen, open, close } = useEditProductModal()
 
-function handleProductArchived() {
-  close()
+const notifyArchived = useArchivedToast()
+
+function refreshList() {
   searchPanelRef.value?.refresh()
+}
+
+/** Told from here and not from the form, which is gone by the time it is undone. */
+function handleProductArchived(product: Product, itemsCount: number) {
+  close()
+  refreshList()
+  notifyArchived({
+    summary: 'Producto archivado',
+    message: itemsCount
+      ? `Se archivaron ${product.name} y ${itemsLabel(itemsCount)}.`
+      : `Se archivó ${product.name}.`,
+    to: { name: 'admin-products-archived-products', query: { buscar: product.name } },
+    undo: () => recoverProductService(product.id),
+    onUndone: refreshList,
+  })
 }
 </script>
 

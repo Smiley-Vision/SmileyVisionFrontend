@@ -2,11 +2,12 @@
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
-import { onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 
 import ImagePickerButton from '@/modules/admin-products/components/ImagePickerButton.vue'
 import ProductItemSelector from '@/modules/admin-products/components/ProductItemSelector.vue'
 import type { ProductItem } from '@/modules/admin-products/interfaces/ProductItem'
+import { countLabel } from '@/modules/admin-products/utils/countLabel'
 import Spinner from '@/modules/core/components/Spinner.vue'
 
 import { useArchiveItem } from '../composables/useArchiveItem'
@@ -41,6 +42,8 @@ const {
   getItemDetail,
   lensOptions,
   removeItem,
+  restoreItem,
+  archivedCount,
 } = useEditProductItems(props.productId)
 
 const {
@@ -52,7 +55,18 @@ const {
 } = useArchiveItem(({ id }) => {
   lensToArchive.value = null
   removeItem(id)
-})
+}, restoreItem)
+
+const archivedLabel = computed(() =>
+  isLensProduct.value
+    ? countLabel(archivedCount.value, 'graduación archivada', 'graduaciones archivadas')
+    : countLabel(archivedCount.value, 'variante archivada', 'variantes archivadas'),
+)
+
+const archivedLink = {
+  name: 'admin-products-archived-products',
+  query: { pestana: 'items', producto: String(props.productId) },
+}
 
 /** Lenses are shown by series, so the one to archive is picked apart. */
 const lensToArchive = shallowRef<ProductItem | null>(null)
@@ -82,24 +96,29 @@ onMounted(loadData)
       v-else-if="!isLoading && !productItems.length"
       class="rounded-xl border border-amber-200 bg-amber-50 p-5 font-semibold text-amber-700"
     >
-      Este producto no tiene variantes activas. Las archivadas están en
-      <RouterLink
-        :to="{
-          name: 'admin-products-archived-products',
-          query: { pestana: 'items', producto: String(productId) },
-        }"
-        class="underline"
-        >Archivados → Productos</RouterLink
-      >.
+      Este producto no tiene variantes activas.
+      <RouterLink v-if="archivedCount" :to="archivedLink" class="underline">
+        Ver {{ archivedLabel }}
+      </RouterLink>
     </div>
 
     <div v-else-if="!isLoading" class="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
       <section
         class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-lg"
       >
-        <h3 class="text-xl font-bold text-sky-800">
-          {{ isLensProduct ? 'Series' : 'Variantes' }}
-        </h3>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h3 class="text-xl font-bold text-sky-800">
+            {{ isLensProduct ? 'Series' : 'Variantes' }}
+          </h3>
+          <RouterLink
+            v-if="archivedCount"
+            :to="archivedLink"
+            class="flex items-center gap-x-2 text-sm font-semibold text-sky-700 underline hover:text-sky-900"
+          >
+            <i class="pi pi-box" aria-hidden="true" />
+            {{ archivedLabel }}
+          </RouterLink>
+        </div>
 
         <ProductItemSelector
           :is-lens-product="isLensProduct"

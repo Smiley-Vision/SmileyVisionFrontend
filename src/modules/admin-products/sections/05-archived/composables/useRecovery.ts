@@ -1,5 +1,9 @@
 import { type Ref, computed, ref, shallowRef, watch } from 'vue'
 
+import {
+  recoverItemService,
+  recoverProductService,
+} from '@/modules/admin-products/services/archivingService'
 import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
@@ -10,11 +14,7 @@ import type {
   ArchivedProduct,
   ProductRecoveryPreview,
 } from '../interfaces/Archive'
-import {
-  getProductRecoveryPreviewService,
-  recoverItemService,
-  recoverProductService,
-} from '../services/archiveService'
+import { getProductRecoveryPreviewService } from '../services/archiveService'
 
 type RecoverableEntity =
   { type: 'product'; entity: ArchivedProduct } | { type: 'item'; entity: ArchivedItem }

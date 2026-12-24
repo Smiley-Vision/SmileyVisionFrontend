@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 
 import { useProductItems } from '@/modules/admin-products/composables/useProductItems'
 import type { ProductItem } from '@/modules/admin-products/interfaces/ProductItem'
+import { getProductArchivePreviewService } from '@/modules/admin-products/services/archivingService'
 import {
   updateItemImageService,
   updateItemPriceService,
@@ -24,6 +25,7 @@ export function useEditProductItems(productId: number) {
   const isLoading = ref(true)
   const isSubmitting = ref(false)
   const hasError = ref(false)
+  const archivedCount = ref(0)
 
   const itemPrice = ref(0)
   const initialPrice = ref(0)
@@ -99,9 +101,28 @@ export function useEditProductItems(productId: number) {
   function removeItem(itemId: number) {
     const seriesKey = items.selectedLensSeriesKey.value
     items.removeItem(itemId)
+    archivedCount.value += 1
 
     const isSameSeries = isLensProduct.value && items.selectedLensSeriesKey.value === seriesKey
     if (!isSameSeries) refreshFieldsFromSelection()
+  }
+
+  /** Undoes `removeItem`. */
+  function restoreItem(item: ProductItem) {
+    const wasEmpty = !items.hasProductItems.value
+    items.restoreItem(item)
+    archivedCount.value = Math.max(0, archivedCount.value - 1)
+
+    if (wasEmpty) refreshFieldsFromSelection()
+  }
+
+  /** Only informative, so the panel works without it. */
+  async function loadArchivedCount() {
+    try {
+      archivedCount.value = (await getProductArchivePreviewService(productId)).archived_items_count
+    } catch {
+      archivedCount.value = 0
+    }
   }
 
   function onImageSelected(file: File) {
@@ -170,7 +191,7 @@ export function useEditProductItems(productId: number) {
     hasError.value = false
 
     try {
-      await items.load()
+      await Promise.all([items.load(), loadArchivedCount()])
       refreshFieldsFromSelection()
 
       if (!items.hasProductItems.value) {
@@ -205,6 +226,8 @@ export function useEditProductItems(productId: number) {
     getItemDetail,
     lensOptions,
     removeItem,
+    restoreItem,
+    archivedCount,
     itemPrice,
     isFormModified,
     currentImageSrc,

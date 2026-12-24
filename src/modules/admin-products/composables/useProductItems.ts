@@ -97,6 +97,12 @@ export function useProductItems(productId: number) {
     if (isSelectionGone) selectFirst()
   }
 
+  /** Puts back an item taken out with `removeItem`, in its place. */
+  function restoreItem(item: ProductItem) {
+    productItems.value = [...productItems.value, item].sort((left, right) => left.id - right.id)
+    if (productItems.value.length === 1) selectFirst()
+  }
+
   /** Throws on failure so each section can report the error with its own message. */
   async function load() {
     await catalog.loadCategories()
@@ -126,6 +132,7 @@ export function useProductItems(productId: number) {
     selectedProductItemId,
     getItemSubtitle,
     removeItem,
+    restoreItem,
     load,
   }
 }

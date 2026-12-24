@@ -9,6 +9,7 @@ import Textarea from 'primevue/textarea'
 import { computed, onMounted, ref } from 'vue'
 
 import ArchiveConfirmNote from '@/modules/admin-products/components/ArchiveConfirmNote.vue'
+import type { Product } from '@/modules/admin-products/interfaces/Product'
 import Spinner from '@/modules/core/components/Spinner.vue'
 
 import { useArchiveProduct } from '../composables/useArchiveProduct'
@@ -22,7 +23,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  archived: []
+  archived: [product: Product, itemsCount: number]
 }>()
 
 const backendUrl = import.meta.env.VITE_BACKEND_BASE
@@ -37,7 +38,9 @@ const {
   preview: archivePreview,
   open: openArchive,
   confirm: confirmArchive,
-} = useArchiveProduct(props.productId, () => emit('archived'))
+} = useArchiveProduct(props.productId, (itemsCount) => {
+  if (product.value) emit('archived', product.value, itemsCount)
+})
 
 const resolver = zodResolver(updateProductSchema)
 const showItemsModal = ref(false)
@@ -126,24 +129,34 @@ onMounted(async () => {
       Editar variantes/ítems de este producto
     </button>
 
-    <div class="flex w-full flex-col gap-3 sm:flex-row">
+    <Button
+      type="submit"
+      label="Guardar cambios"
+      fluid
+      :loading="isSubmitting"
+      :disabled="!($form.name?.dirty || $form.description?.dirty)"
+    />
+
+    <section
+      v-if="!product?.is_archived"
+      class="flex w-full flex-col gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div>
+        <h3 class="font-bold text-sky-800">Archivar producto</h3>
+        <p class="mt-1 text-sm leading-6 text-slate-600">
+          Se retira de la tienda con todos sus ítems. Podrá recuperarlo después.
+        </p>
+      </div>
       <Button
-        type="submit"
-        label="ACEPTAR"
-        class="flex-1"
-        :loading="isSubmitting"
-        :disabled="!($form.name?.dirty || $form.description?.dirty)"
-      />
-      <Button
-        v-if="!product?.is_archived"
         type="button"
-        label="ARCHIVAR"
+        label="Archivar"
         icon="pi pi-box"
         severity="danger"
-        class="flex-1"
+        variant="outlined"
+        class="shrink-0"
         @click="openArchive"
       />
-    </div>
+    </section>
   </Form>
 
   <ArchiveProductDialog

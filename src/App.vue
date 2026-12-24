@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
 
+import AppToast from './modules/core/components/AppToast.vue'
 import Footer from './modules/core/components/Footer.vue'
 import Navbar from './modules/core/components/Navbar.vue'
 </script>
@@ -15,6 +16,6 @@ import Navbar from './modules/core/components/Navbar.vue'
 
     <Footer />
 
-    <Toast position="bottom-right" />
+    <AppToast />
   </div>
 </template>

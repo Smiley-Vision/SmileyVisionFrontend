@@ -42,7 +42,7 @@ const emit = defineEmits<{
         </div>
       </dl>
 
-      <Button label="Archivar" icon="pi pi-inbox" severity="danger" fluid />
+      <Button label="Archivar" icon="pi pi-box" severity="danger" fluid />
     </div>
   </Dialog>
 </template>

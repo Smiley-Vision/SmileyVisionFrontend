@@ -93,7 +93,7 @@ async function onSubmit() {
               :aria-label="`Archivar valor ${option.value}`"
               :title="`Archivar valor ${option.value}`"
             >
-              <i class="pi pi-inbox" aria-hidden="true" />
+              <i class="pi pi-box" aria-hidden="true" />
             </button>
           </li>
         </ul>

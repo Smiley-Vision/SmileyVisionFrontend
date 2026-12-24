@@ -1,14 +1,22 @@
 import { ref, shallowRef } from 'vue'
 
 import type { ProductItem } from '@/modules/admin-products/interfaces/ProductItem'
+import {
+  archiveItemService,
+  recoverItemService,
+} from '@/modules/admin-products/services/archivingService'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
 
-import { archiveItemService } from '../services/archivingService'
+import { useArchivedToast } from './useArchivedToast'
 
 /** Archives one item of a product, after confirming it (RF-PROD-014). */
-export function useArchiveItem(onArchived: (item: ProductItem) => void) {
+export function useArchiveItem(
+  onArchived: (item: ProductItem) => void,
+  onUndone: (item: ProductItem) => void,
+) {
   const notify = useAppToast()
+  const notifyArchived = useArchivedToast()
 
   const isOpen = ref(false)
   const isSubmitting = ref(false)
@@ -21,20 +29,25 @@ export function useArchiveItem(onArchived: (item: ProductItem) => void) {
   }
 
   async function confirm() {
-    if (!item.value) return
+    const target = item.value
+    if (!target) return
 
     isSubmitting.value = true
 
     try {
-      await archiveItemService(item.value.id)
+      await archiveItemService(target.id)
       isOpen.value = false
-      notify(
-        'success',
-        'Ítem archivado',
-        `Se archivó 1 ítem (SKU ${item.value.SKU}). Puede recuperarlo en Archivados → Productos.`,
-        6000,
-      )
-      onArchived(item.value)
+      onArchived(target)
+      notifyArchived({
+        summary: 'Ítem archivado',
+        message: `Se archivó 1 ítem (SKU ${target.SKU}).`,
+        to: {
+          name: 'admin-products-archived-products',
+          query: { pestana: 'items', buscar: target.SKU },
+        },
+        undo: () => recoverItemService(target.id),
+        onUndone: () => onUndone(target),
+      })
     } catch (error) {
       notify(
         'error',
