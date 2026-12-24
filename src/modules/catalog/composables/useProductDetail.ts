@@ -13,7 +13,7 @@ import {
 } from '@/modules/catalog/services/catalogService'
 import {
   buildLensSeries,
-  findLensItemBySphereCylinder,
+  findClosestLensItem,
   formatLensValue,
   getDistinctLensValues,
   parseLensSku,
@@ -157,7 +157,13 @@ export function useProductDetail(productId: number) {
     const series = lensSeries.value.find((entry) => entry.key === seriesKey)
     if (!series) return
 
-    const item = findLensItemBySphereCylinder(series.items, sphere, cylinder)
+    // Not every combination exists (some may be archived): what was just picked prevails.
+    const isSphereChange = sphere !== getSelectedLensSphere(series)
+    const item = findClosestLensItem(
+      series.items,
+      { sphere, cylinder },
+      isSphereChange ? 'sphere' : 'cylinder',
+    )
     if (!item) return
 
     selectedLensItemsBySeries[seriesKey] = item.id
@@ -212,6 +218,15 @@ export function useProductDetail(productId: number) {
   )
 
   const purchaseAvailability = computed(() => {
+    if (product.value?.is_archived) {
+      return {
+        isAvailable: false,
+        stock: 0,
+        label: 'No disponible',
+        detail: 'Este producto ya no está a la venta.',
+      }
+    }
+
     if (isLensProduct.value) {
       const selectedSeries = selectedLensSeriesCartItems.value
       const stock = selectedSeries.reduce(

@@ -17,7 +17,7 @@ export function useArchiveFilterOptions() {
   const products = ref<NamedEntity[]>([])
   const variations = ref<ArchiveFilterOptions['variations']>([])
 
-  onMounted(async () => {
+  async function load() {
     try {
       const [categoriesResponse, options] = await Promise.all([
         getCategoriesService(),
@@ -34,7 +34,9 @@ export function useArchiveFilterOptions() {
         firstProblemMessage(error as ApiProblemDetails),
       )
     }
-  })
+  }
+
+  onMounted(load)
 
   /** Attributes named with their category: two categories may share a name, e.g. "Color". */
   const attributes = computed<NamedEntity[]>(() =>
@@ -44,5 +46,5 @@ export function useArchiveFilterOptions() {
     }),
   )
 
-  return { categories, suppliers, products, attributes }
+  return { categories, suppliers, products, attributes, load }
 }

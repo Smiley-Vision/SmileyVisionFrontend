@@ -13,11 +13,14 @@ admin-products/
     ProductItemSelector.vue    #   grid de ítems / series de mica a seleccionar
     ImagePickerButton.vue
     AdminProductActionIcon.vue
+    ArchiveConfirmDialog.vue   #   confirmación con resumen para archivar (02) y recuperar (05)
+    ArchiveConfirmNote.vue     #   avisos de esa confirmación
     HelpIconButton.vue         #   "i" junto al título que abre la ayuda de la sección
   composables/                 # compartidos por 2+ secciones
     useProductCatalog.ts       #   categorías, proveedores, variaciones
     useAdminProductSearch.ts   #   estado de ProductSearchPanel
     useProductItems.ts         #   carga un producto con sus ítems y la selección actual
+  utils/countLabel.ts          #   "1 ítem", "3 ítems"...
   services/  interfaces/       # API y tipos del dominio producto, compartidos
   sections/
     01-create-product/         # /admin/products/create, /create/lenses-batch

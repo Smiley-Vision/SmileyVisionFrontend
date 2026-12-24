@@ -8,10 +8,13 @@ import Message from 'primevue/message'
 import Textarea from 'primevue/textarea'
 import { computed, onMounted, ref } from 'vue'
 
+import ArchiveConfirmNote from '@/modules/admin-products/components/ArchiveConfirmNote.vue'
 import Spinner from '@/modules/core/components/Spinner.vue'
 
+import { useArchiveProduct } from '../composables/useArchiveProduct'
 import { useEditProduct } from '../composables/useEditProduct'
 import { type UpdateProductFormValues, updateProductSchema } from '../schemas/updateProductSchema'
+import ArchiveProductDialog from './ArchiveProductDialog.vue'
 import EditProductItemsPanel from './EditProductItemsPanel.vue'
 
 const props = defineProps<{
@@ -19,24 +22,24 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  deleted: []
+  archived: []
 }>()
 
 const backendUrl = import.meta.env.VITE_BACKEND_BASE
 
+const { product, isLoading, isSubmitting, hasError, loadProduct, submitUpdate } = useEditProduct(
+  props.productId,
+)
+
 const {
-  product,
-  isLoading,
-  isSubmitting,
-  isDeleting,
-  hasError,
-  loadProduct,
-  submitUpdate,
-  deleteProduct,
-} = useEditProduct(props.productId)
+  isOpen: isArchiveOpen,
+  isSubmitting: isArchiving,
+  preview: archivePreview,
+  open: openArchive,
+  confirm: confirmArchive,
+} = useArchiveProduct(props.productId, () => emit('archived'))
 
 const resolver = zodResolver(updateProductSchema)
-const showDeleteModal = ref(false)
 const showItemsModal = ref(false)
 
 const initialValues = computed(() => ({
@@ -48,14 +51,6 @@ function handleSubmit(event: FormSubmitEvent) {
   if (!event.valid) return
 
   void submitUpdate(event.values as UpdateProductFormValues)
-}
-
-async function handleDelete() {
-  const success = await deleteProduct()
-  if (!success) return
-
-  showDeleteModal.value = false
-  emit('deleted')
 }
 
 onMounted(async () => {
@@ -83,6 +78,16 @@ onMounted(async () => {
     @submit="handleSubmit"
   >
     <h2 class="text-3xl font-bold text-sky-800 text-center">Editar {{ product?.name }}</h2>
+
+    <!-- Reached from the public page of the product, or a saved link -->
+    <ArchiveConfirmNote v-if="product?.is_archived" tone="warning" class="w-full">
+      Este producto está archivado y no se muestra en la tienda. Puede recuperarlo desde
+      <RouterLink
+        :to="{ name: 'admin-products-archived-products', query: { buscar: product.name } }"
+        class="font-bold underline"
+        >Archivados → Productos</RouterLink
+      >.
+    </ArchiveConfirmNote>
 
     <div class="w-48 h-48 relative group">
       <div
@@ -130,35 +135,24 @@ onMounted(async () => {
         :disabled="!($form.name?.dirty || $form.description?.dirty)"
       />
       <Button
+        v-if="!product?.is_archived"
         type="button"
-        label="ELIMINAR"
+        label="ARCHIVAR"
+        icon="pi pi-box"
         severity="danger"
         class="flex-1"
-        @click="showDeleteModal = true"
+        @click="openArchive"
       />
     </div>
   </Form>
 
-  <Dialog v-model:visible="showDeleteModal" modal :draggable="false" :style="{ width: '28rem' }">
-    <template #header>
-      <div class="font-semibold text-[#075985]">Eliminar producto</div>
-    </template>
-    <div class="text-slate-700 leading-relaxed">
-      ¿Estás seguro de que quieres eliminar <strong>{{ product?.name }}</strong
-      >? Esta acción no se puede deshacer.
-    </div>
-    <template #footer>
-      <div class="flex justify-end gap-3">
-        <Button label="Cancelar" severity="secondary" text @click="showDeleteModal = false" />
-        <Button
-          label="Sí, eliminar"
-          severity="danger"
-          :loading="isDeleting"
-          @click="handleDelete"
-        />
-      </div>
-    </template>
-  </Dialog>
+  <ArchiveProductDialog
+    v-model:visible="isArchiveOpen"
+    :product-name="product?.name ?? ''"
+    :preview="archivePreview"
+    :is-submitting="isArchiving"
+    @confirm="confirmArchive"
+  />
 
   <Dialog v-model:visible="showItemsModal" modal :draggable="false" :style="{ width: '64rem' }">
     <template #header>

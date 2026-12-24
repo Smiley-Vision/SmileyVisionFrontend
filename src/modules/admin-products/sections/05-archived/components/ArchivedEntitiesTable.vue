@@ -13,7 +13,11 @@ const props = defineProps<{
   entities: ArchivedEntity[]
 }>()
 
-const rows = computed(() => props.entities.map(toEntityRow))
+defineEmits<{
+  recover: [entity: ArchivedEntity]
+}>()
+
+const rows = computed(() => props.entities.map((entity) => ({ ...toEntityRow(entity), entity })))
 </script>
 
 <template>
@@ -50,7 +54,12 @@ const rows = computed(() => props.entities.map(toEntityRow))
             {{ formatDate(row.archivedAt) }}
           </td>
           <td class="px-5 py-3 text-right">
-            <RecoverButton :name="row.name" :reasons="row.reasons" :blockers="row.blockers" />
+            <RecoverButton
+              :name="row.name"
+              :reasons="row.reasons"
+              :blockers="row.blockers"
+              @recover="$emit('recover', row.entity)"
+            />
           </td>
         </tr>
       </tbody>

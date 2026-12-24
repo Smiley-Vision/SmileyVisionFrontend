@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
+
 import AdminPage from '@/modules/core/components/AdminPage.vue'
 
 import ArchivedEntitiesTable from '../components/ArchivedEntitiesTable.vue'
 import ArchivedFilterSelect from '../components/ArchivedFilterSelect.vue'
 import ArchivedListPanel from '../components/ArchivedListPanel.vue'
+import RecoverDialog from '../components/RecoverDialog.vue'
 import { useArchiveFilterOptions } from '../composables/useArchiveFilterOptions'
 import { parseId, parseOneOf, useArchivedList } from '../composables/useArchivedList'
+import type { ArchivedEntity } from '../interfaces/Archive'
 import { getArchivedEntitiesService } from '../services/archiveService'
 import { ENTITY_TYPE_LABELS, reasonOptions, toEntityRow, toOptions } from '../utils/archive'
 
@@ -33,6 +37,8 @@ const {
   categoria: { param: 'category_id', parse: parseId },
   motivo: { param: 'reason', parse: parseOneOf(REASONS.map((reason) => reason.value)) },
 })
+
+const recovering = shallowRef<ArchivedEntity | null>(null)
 </script>
 
 <template>
@@ -83,8 +89,10 @@ const {
       </template>
 
       <template #list="{ entries: entities }">
-        <ArchivedEntitiesTable :entities="entities" />
+        <ArchivedEntitiesTable :entities="entities" @recover="recovering = $event" />
       </template>
     </ArchivedListPanel>
   </AdminPage>
+
+  <RecoverDialog v-model:target="recovering" @recovered="load" />
 </template>

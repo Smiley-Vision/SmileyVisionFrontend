@@ -13,7 +13,7 @@ const searchPanelRef = ref<InstanceType<typeof ProductSearchPanel> | null>(null)
 
 const { selectedProductId, isOpen, open, close } = useEditProductModal()
 
-function handleProductDeleted() {
+function handleProductArchived() {
   close()
   searchPanelRef.value?.refresh()
 }
@@ -43,7 +43,7 @@ function handleProductDeleted() {
     <EditProductForm
       v-if="selectedProductId"
       :product-id="selectedProductId"
-      @deleted="handleProductDeleted"
+      @archived="handleProductArchived"
     />
   </Dialog>
 </template>

@@ -2,8 +2,6 @@
 import vTooltip from 'primevue/tooltip'
 import { computed } from 'vue'
 
-import { useAppToast } from '@/modules/core/composables/useAppToast'
-
 import type { ArchiveReason } from '../interfaces/Archive'
 import { type RecoveryBlocker, blockerMessage, canRecoverManually } from '../utils/archive'
 
@@ -14,15 +12,12 @@ const props = defineProps<{
   blockers: RecoveryBlocker[]
 }>()
 
-const notify = useAppToast()
+const emit = defineEmits<{
+  recover: []
+}>()
 
 const isRecoverable = computed(() => canRecoverManually(props.reasons))
 const blockedTooltip = computed(() => props.blockers.map(blockerMessage).join('\n'))
-
-// TODO: open the recovery dialog once it exists.
-function recover() {
-  notify('info', 'Próximamente', 'La recuperación de elementos archivados aún no está disponible.')
-}
 </script>
 
 <template>
@@ -39,7 +34,7 @@ function recover() {
       size="small"
       :disabled="!isRecoverable"
       :aria-label="`Recuperar ${name}`"
-      @click="recover"
+      @click="emit('recover')"
     />
   </span>
 </template>

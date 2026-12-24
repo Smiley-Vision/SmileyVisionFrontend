@@ -8,6 +8,7 @@ import {
 } from '@/modules/admin-products/services/productItemService'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
+import { formatLensValue, parseLensSku } from '@/modules/core/utils/productApiAdapters'
 
 const backendUrl = import.meta.env.VITE_BACKEND_BASE
 
@@ -69,6 +70,38 @@ export function useEditProductItems(productId: number) {
   function selectLensSeries(seriesKey: string) {
     items.selectedLensSeriesKey.value = seriesKey
     refreshFieldsFromSelection()
+  }
+
+  /** What tells an item apart from the others of its product; empty when it is the only one. */
+  function getItemDetail(item: ProductItem): string {
+    if (!isLensProduct.value) {
+      return items.isFrameProduct.value ? items.getItemSubtitle(item) : ''
+    }
+
+    const measures = parseLensSku(item.SKU)
+    return measures
+      ? `Esfera ${formatLensValue(measures.sphere)}, Cilindro ${formatLensValue(measures.cylinder)}`
+      : item.SKU
+  }
+
+  /** Items of the selected series, to pick one: they are edited together but archived one by one. */
+  const lensOptions = computed(() =>
+    (selectedLensSeries.value?.items ?? [])
+      .map((item) => ({ item, label: getItemDetail(item), measures: parseLensSku(item.SKU) }))
+      .sort(
+        (left, right) =>
+          (left.measures?.sphere ?? 0) - (right.measures?.sphere ?? 0) ||
+          (right.measures?.cylinder ?? 0) - (left.measures?.cylinder ?? 0),
+      ),
+  )
+
+  /** Takes out an item that was just archived; what was being edited in its series stays. */
+  function removeItem(itemId: number) {
+    const seriesKey = items.selectedLensSeriesKey.value
+    items.removeItem(itemId)
+
+    const isSameSeries = isLensProduct.value && items.selectedLensSeriesKey.value === seriesKey
+    if (!isSameSeries) refreshFieldsFromSelection()
   }
 
   function onImageSelected(file: File) {
@@ -141,11 +174,7 @@ export function useEditProductItems(productId: number) {
       refreshFieldsFromSelection()
 
       if (!items.hasProductItems.value) {
-        notify(
-          'warn',
-          'Atención',
-          'Este producto no tiene variantes/SKU asociados. No se puede editar ítems.',
-        )
+        notify('warn', 'Atención', 'Este producto no tiene variantes activas que editar.')
       }
     } catch (error) {
       hasError.value = true
@@ -173,6 +202,9 @@ export function useEditProductItems(productId: number) {
     selectedProductItem,
     selectedProductItemId: items.selectedProductItemId,
     getItemSubtitle: items.getItemSubtitle,
+    getItemDetail,
+    lensOptions,
+    removeItem,
     itemPrice,
     isFormModified,
     currentImageSrc,

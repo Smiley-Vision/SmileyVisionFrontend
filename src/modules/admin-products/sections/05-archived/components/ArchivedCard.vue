@@ -20,6 +20,7 @@ defineProps<{
 
 const emit = defineEmits<{
   expand: []
+  recover: []
 }>()
 
 const detailsId = useId()
@@ -71,7 +72,13 @@ function toggle() {
         <ArchiveReasonTags v-else :reasons="reasons" />
       </div>
 
-      <RecoverButton :name="name" :reasons="reasons" :blockers="blockers" class="relative z-10" />
+      <RecoverButton
+        :name="name"
+        :reasons="reasons"
+        :blockers="blockers"
+        class="relative z-10"
+        @recover="emit('recover')"
+      />
     </header>
 
     <div

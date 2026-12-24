@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
+
 import AdminPage from '@/modules/core/components/AdminPage.vue'
 
 import ArchivedFilterSelect from '../components/ArchivedFilterSelect.vue'
 import ArchivedListPanel from '../components/ArchivedListPanel.vue'
 import ArchivedSupplierCard from '../components/ArchivedSupplierCard.vue'
+import RecoverDialog from '../components/RecoverDialog.vue'
 import { useArchiveFilterOptions } from '../composables/useArchiveFilterOptions'
 import { parseId, useArchivedList } from '../composables/useArchivedList'
+import type { ArchivedEntity } from '../interfaces/Archive'
 import { getArchivedSuppliersService } from '../services/archiveService'
 import { toOptions } from '../utils/archive'
 
@@ -28,6 +32,8 @@ const {
 } = useArchivedList(getArchivedSuppliersService, {
   categoria: { param: 'category_id', parse: parseId },
 })
+
+const recovering = shallowRef<ArchivedEntity | null>(null)
 </script>
 
 <template>
@@ -67,8 +73,13 @@ const {
       </template>
 
       <template #default="{ entry }">
-        <ArchivedSupplierCard :archived="entry" />
+        <ArchivedSupplierCard
+          :archived="entry"
+          @recover="recovering = { type: 'supplier', entity: entry }"
+        />
       </template>
     </ArchivedListPanel>
   </AdminPage>
+
+  <RecoverDialog v-model:target="recovering" @recovered="load" />
 </template>

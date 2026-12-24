@@ -14,8 +14,14 @@ type Tab = 'base' | 'items'
 const route = useRoute()
 const router = useRouter()
 
-const { summary } = useArchiveSummary()
-const { categories, suppliers, products } = useArchiveFilterOptions()
+const { summary, load: loadSummary } = useArchiveSummary()
+const { categories, suppliers, products, load: loadFilterOptions } = useArchiveFilterOptions()
+
+/** Recovering something changes the counts of the tabs and what is worth filtering by. */
+function refresh() {
+  void loadSummary()
+  void loadFilterOptions()
+}
 
 const activeTab = computed<Tab>(() => (route.query.pestana === 'items' ? 'items' : 'base'))
 
@@ -75,8 +81,14 @@ function selectTab(tab: Tab) {
         v-if="activeTab === 'base'"
         :categories="categories"
         :suppliers="suppliers"
+        @recovered="refresh"
       />
-      <ArchivedItemsPanel v-else :categories="categories" :products="products" />
+      <ArchivedItemsPanel
+        v-else
+        :categories="categories"
+        :products="products"
+        @recovered="refresh"
+      />
     </div>
   </AdminPage>
 </template>

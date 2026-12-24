@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
-import { onMounted } from 'vue'
+import Select from 'primevue/select'
+import { onMounted, ref, shallowRef, watch } from 'vue'
 
 import ImagePickerButton from '@/modules/admin-products/components/ImagePickerButton.vue'
 import ProductItemSelector from '@/modules/admin-products/components/ProductItemSelector.vue'
+import type { ProductItem } from '@/modules/admin-products/interfaces/ProductItem'
 import Spinner from '@/modules/core/components/Spinner.vue'
 
+import { useArchiveItem } from '../composables/useArchiveItem'
 import { useEditProductItems } from '../composables/useEditProductItems'
+import ArchiveItemDialog from './ArchiveItemDialog.vue'
 
 const props = defineProps<{
   productId: number
@@ -19,7 +23,6 @@ const {
   hasError,
   product,
   productItems,
-  hasProductItems,
   isLensProduct,
   lensSeries,
   selectedLensSeries,
@@ -35,7 +38,34 @@ const {
   onImageSelected,
   submitForm,
   loadData,
+  getItemDetail,
+  lensOptions,
+  removeItem,
 } = useEditProductItems(props.productId)
+
+const {
+  isOpen: isArchiveOpen,
+  isSubmitting: isArchiving,
+  item: itemToArchive,
+  open: openArchive,
+  confirm: confirmArchive,
+} = useArchiveItem(({ id }) => {
+  lensToArchive.value = null
+  removeItem(id)
+})
+
+/** Lenses are shown by series, so the one to archive is picked apart. */
+const lensToArchive = shallowRef<ProductItem | null>(null)
+watch(selectedLensSeriesKey, () => (lensToArchive.value = null))
+
+/** Set when opening the dialog: archiving shrinks the list while the dialog fades out. */
+const isLastItem = ref(false)
+
+function archive(item: ProductItem | null) {
+  if (!item) return
+  isLastItem.value = productItems.value.length === 1
+  openArchive(item)
+}
 
 onMounted(loadData)
 </script>
@@ -49,10 +79,18 @@ onMounted(loadData)
     </div>
 
     <div
-      v-else-if="!isLoading && !hasProductItems"
+      v-else-if="!isLoading && !productItems.length"
       class="rounded-xl border border-amber-200 bg-amber-50 p-5 font-semibold text-amber-700"
     >
-      Este producto no tiene variantes/SKU asociados.
+      Este producto no tiene variantes activas. Las archivadas están en
+      <RouterLink
+        :to="{
+          name: 'admin-products-archived-products',
+          query: { pestana: 'items', producto: String(productId) },
+        }"
+        class="underline"
+        >Archivados → Productos</RouterLink
+      >.
     </div>
 
     <div v-else-if="!isLoading" class="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
@@ -118,7 +156,47 @@ onMounted(loadData)
           :disabled="!isFormModified"
           @click="submitForm"
         />
+
+        <div class="flex flex-col gap-3 border-t border-slate-200 pt-5">
+          <template v-if="isLensProduct">
+            <label for="lens-to-archive" class="font-medium text-sky-700">
+              Archivar una graduación
+            </label>
+            <Select
+              v-model="lensToArchive"
+              input-id="lens-to-archive"
+              :options="lensOptions"
+              option-label="label"
+              option-value="item"
+              data-key="id"
+              filter
+              filter-placeholder="Buscar..."
+              empty-filter-message="Sin resultados"
+              placeholder="Seleccione la graduación"
+              fluid
+            />
+          </template>
+          <Button
+            :label="isLensProduct ? 'Archivar graduación' : 'Archivar variante'"
+            icon="pi pi-box"
+            severity="danger"
+            variant="outlined"
+            :disabled="isLensProduct && !lensToArchive"
+            @click="archive(isLensProduct ? lensToArchive : selectedProductItem)"
+          />
+        </div>
       </section>
     </div>
+
+    <ArchiveItemDialog
+      v-if="itemToArchive"
+      v-model:visible="isArchiveOpen"
+      :product-name="product?.name ?? ''"
+      :sku="itemToArchive.SKU"
+      :detail="getItemDetail(itemToArchive)"
+      :is-last-item="isLastItem"
+      :is-submitting="isArchiving"
+      @confirm="confirmArchive"
+    />
   </div>
 </template>

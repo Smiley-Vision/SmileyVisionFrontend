@@ -11,6 +11,10 @@ const props = defineProps<{
   product: ArchivedProduct
 }>()
 
+defineEmits<{
+  recover: []
+}>()
+
 const { items, total, isLoading, hasError, hasMore, loadMore } = useArchivedProductItems(
   props.product.id,
 )
@@ -27,6 +31,7 @@ function onExpand() {
     :reasons="product.reasons"
     :blockers="productBlockers(product)"
     @expand="onExpand"
+    @recover="$emit('recover')"
   >
     <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
       <div class="flex gap-x-1.5">

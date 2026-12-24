@@ -2,7 +2,6 @@ import { ref } from 'vue'
 
 import type { Product } from '@/modules/admin-products/interfaces/Product'
 import {
-  deleteProductService,
   getProductService,
   updateProductService,
 } from '@/modules/admin-products/services/productService'
@@ -11,14 +10,13 @@ import { useAppToast } from '@/modules/core/composables/useAppToast'
 
 import type { UpdateProductFormValues } from '../schemas/updateProductSchema'
 
-/** Loads, updates and deletes a product's base data (name and description). */
+/** Loads and updates a product's base data (name and description). */
 export function useEditProduct(productId: number) {
   const notify = useAppToast()
 
   const product = ref<Product | null>(null)
   const isLoading = ref(true)
   const isSubmitting = ref(false)
-  const isDeleting = ref(false)
   const hasError = ref(false)
 
   async function loadProduct() {
@@ -58,33 +56,12 @@ export function useEditProduct(productId: number) {
     }
   }
 
-  async function deleteProduct(): Promise<boolean> {
-    isDeleting.value = true
-
-    try {
-      await deleteProductService(productId)
-      notify('success', 'Eliminado', 'Producto eliminado correctamente')
-      return true
-    } catch (error) {
-      notify(
-        'error',
-        'No se pudo eliminar el producto',
-        firstProblemMessage(error as ApiProblemDetails),
-      )
-      return false
-    } finally {
-      isDeleting.value = false
-    }
-  }
-
   return {
     product,
     isLoading,
     isSubmitting,
-    isDeleting,
     hasError,
     loadProduct,
     submitUpdate,
-    deleteProduct,
   }
 }

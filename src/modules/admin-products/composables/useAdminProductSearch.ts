@@ -44,6 +44,9 @@ export function useAdminProductSearch() {
           ? await getProductsByCategoryService(selectedCategoryId.value, query.value, page)
           : await getAllProductsService(page, query.value)
 
+      // The page may be gone, e.g. after archiving the only product it had.
+      if (page > response.meta.last_page) return await search(response.meta.last_page)
+
       products.value = response.data
       pagination.value = response.meta
     } catch (error) {

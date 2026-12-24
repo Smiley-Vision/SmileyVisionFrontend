@@ -1,16 +1,23 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
+
 import { parseId, parseOneOf, useArchivedList } from '../composables/useArchivedList'
-import type { NamedEntity } from '../interfaces/Archive'
+import type { ArchivedEntity, NamedEntity } from '../interfaces/Archive'
 import { getArchivedProductsService } from '../services/archiveService'
 import { reasonOptions, toOptions } from '../utils/archive'
 import ArchivedFilterSelect from './ArchivedFilterSelect.vue'
 import ArchivedListPanel from './ArchivedListPanel.vue'
 import ArchivedProductCard from './ArchivedProductCard.vue'
+import RecoverDialog from './RecoverDialog.vue'
 
 /** Tab "Productos base" of the archived products (RF-PROD-010). */
 defineProps<{
   categories: NamedEntity[]
   suppliers: NamedEntity[]
+}>()
+
+const emit = defineEmits<{
+  recovered: []
 }>()
 
 const REASONS = reasonOptions('individually', 'supplier')
@@ -33,6 +40,13 @@ const {
   proveedor: { param: 'supplier_id', parse: parseId },
   motivo: { param: 'reason', parse: parseOneOf(REASONS.map((reason) => reason.value)) },
 })
+
+const recovering = shallowRef<ArchivedEntity | null>(null)
+
+function onRecovered() {
+  void load()
+  emit('recovered')
+}
 </script>
 
 <template>
@@ -75,7 +89,12 @@ const {
     </template>
 
     <template #default="{ entry }">
-      <ArchivedProductCard :product="entry" />
+      <ArchivedProductCard
+        :product="entry"
+        @recover="recovering = { type: 'product', entity: entry }"
+      />
     </template>
   </ArchivedListPanel>
+
+  <RecoverDialog v-model:target="recovering" @recovered="onRecovered" />
 </template>

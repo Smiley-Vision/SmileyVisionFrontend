@@ -44,6 +44,15 @@ export interface ArchivedItem {
   reasons: ItemArchiveReason[]
 }
 
+/** What recovering a base product would do to its items. */
+export interface ProductRecoveryPreview {
+  /** Items that would come back with it. */
+  items_count: number
+  /** Items that another reason would keep archived, and the first of them. */
+  kept_items_count: number
+  kept_items: ArchivedItem[]
+}
+
 export interface ArchivedVariationOption {
   id: number
   value: string

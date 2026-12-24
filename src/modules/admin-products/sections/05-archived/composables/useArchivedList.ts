@@ -95,6 +95,12 @@ export function useArchivedList<T, K extends string>(
       const response = await fetchPage(params.value)
       if (request !== latestRequest) return
 
+      // The page may be gone, e.g. after recovering the only entity it had.
+      if (Number(params.value.page) > response.meta.last_page) {
+        setPage(response.meta.last_page)
+        return
+      }
+
       entries.value = response.data
       pagination.value = response.meta
     } catch (error) {

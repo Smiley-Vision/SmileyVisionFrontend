@@ -8,6 +8,10 @@ import ArchivedCard from './ArchivedCard.vue'
 defineProps<{
   item: ArchivedItem
 }>()
+
+defineEmits<{
+  recover: []
+}>()
 </script>
 
 <template>
@@ -15,6 +19,7 @@ defineProps<{
     :name="archivedItemName(item)"
     :reasons="item.reasons"
     :blockers="itemBlockers(item)"
+    @recover="$emit('recover')"
   >
     <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
       <div class="flex gap-x-1.5">

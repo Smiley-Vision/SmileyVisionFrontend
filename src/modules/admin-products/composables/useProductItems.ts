@@ -42,6 +42,8 @@ export function useProductItems(productId: number) {
   const hasProductItems = computed(() => productItems.value.length > 0)
   const isLensProduct = computed(() => categorySlug.value === 'micas')
 
+  const isFrameProduct = computed(() => categorySlug.value === 'armazones')
+
   const lensSeries = computed(() =>
     buildLensSeries(productItems.value, product.value?.image_path ?? ''),
   )
@@ -80,6 +82,21 @@ export function useProductItems(productId: number) {
     })
   }
 
+  function selectFirst() {
+    selectedProductItemId.value = productItems.value[0]?.id ?? null
+    selectedLensSeriesKey.value = lensSeries.value[0]?.key ?? null
+  }
+
+  /** Takes an item out of the list, moving the selection if it was on it. */
+  function removeItem(itemId: number) {
+    productItems.value = productItems.value.filter((item) => item.id !== itemId)
+
+    const isSelectionGone = isLensProduct.value
+      ? !selectedLensSeries.value
+      : !selectedProductItem.value
+    if (isSelectionGone) selectFirst()
+  }
+
   /** Throws on failure so each section can report the error with its own message. */
   async function load() {
     await catalog.loadCategories()
@@ -93,9 +110,7 @@ export function useProductItems(productId: number) {
     productItems.value = items
 
     await loadFrameConfigurations()
-
-    selectedProductItemId.value = productItems.value[0]?.id ?? null
-    selectedLensSeriesKey.value = lensSeries.value[0]?.key ?? null
+    selectFirst()
   }
 
   return {
@@ -103,12 +118,14 @@ export function useProductItems(productId: number) {
     productItems,
     hasProductItems,
     isLensProduct,
+    isFrameProduct,
     lensSeries,
     selectedLensSeries,
     selectedLensSeriesKey,
     selectedProductItem,
     selectedProductItemId,
     getItemSubtitle,
+    removeItem,
     load,
   }
 }
