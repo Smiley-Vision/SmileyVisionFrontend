@@ -68,11 +68,7 @@ const breadcrumbs = computed<AdminBreadcrumb[]>(() => [
   { label: product.value?.name ?? 'Producto' },
 ])
 
-onMounted(() => {
-  // The router keeps the scroll of the list, which may be long.
-  window.scrollTo(0, 0)
-  void loadProduct()
-})
+onMounted(loadProduct)
 </script>
 
 <template>
