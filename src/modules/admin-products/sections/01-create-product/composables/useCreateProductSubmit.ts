@@ -129,6 +129,7 @@ export function useCreateProductSubmit() {
         if (params.category === 'micas' && params.lens) {
           let created = 0
           let skipped = 0
+          let archivedMeasures = 0
 
           for (const row of params.lens.series) {
             const result = await createLensBatchService({
@@ -143,10 +144,11 @@ export function useCreateProductSubmit() {
             })
 
             created += result.data.created_count
-            skipped += result.data.skipped_count
+            skipped += result.data.skipped_count - result.data.archived_measures_count
+            archivedMeasures += result.data.archived_measures_count
           }
 
-          successMessage.value = `Mica creada en ${params.lens.series.length} series. Ítems generados: ${created}. Existentes: ${skipped}.`
+          successMessage.value = `Mica creada en ${params.lens.series.length} series. Ítems generados: ${created}. Existentes: ${skipped}.${archivedMeasures ? ` Omitidos por usar una medida archivada: ${archivedMeasures}.` : ''}`
         }
       } catch (itemError) {
         // El producto base ya se creó en el backend; si el ítem específico

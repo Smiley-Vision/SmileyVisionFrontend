@@ -2,11 +2,13 @@
 import Message from 'primevue/message'
 
 import type { LensSeriesRow } from '../composables/useLensSeries'
+import type { LensMeasures } from '../utils/lensOptions'
 import CreateLensSeriesFields from './CreateLensSeriesFields.vue'
 
 /** The editable list of lens series of a new "mica" product, plus overlap warnings. */
 defineProps<{
   series: LensSeriesRow[]
+  measures: LensMeasures
   rowErrors: string[][]
   overlapWarnings: string[]
   baseImagePreviewUrl: string | null
@@ -26,6 +28,7 @@ defineEmits<{
       v-for="(row, index) in series"
       :key="row.id"
       :series="row"
+      :measures="measures"
       :label="`Serie ${index + 1}`"
       :errors="rowErrors[index]"
       :base-image-preview-url="baseImagePreviewUrl"

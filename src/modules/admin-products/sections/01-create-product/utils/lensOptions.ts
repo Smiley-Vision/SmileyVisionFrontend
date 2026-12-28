@@ -1,3 +1,5 @@
+import type { Variation } from '@/modules/admin-products/interfaces/Variation'
+
 const STEP_CENTS = 25
 
 function buildRange(startCents: number, endCents: number): number[] {
@@ -11,5 +13,29 @@ function buildRange(startCents: number, endCents: number): number[] {
   return values
 }
 
-export const sphereOptions = buildRange(-600, 600)
-export const cylinderOptions = buildRange(0, -600)
+const sphereOptions = buildRange(-600, 600)
+const cylinderOptions = buildRange(0, -600)
+
+export interface LensMeasures {
+  spheres: number[]
+  cylinders: number[]
+}
+
+/**
+ * Measures the series can start or end with: all of them, except the ones that the category's
+ * attributes (once loaded) don't offer because they are archived.
+ */
+export function getLensMeasures(variations: Variation[]): LensMeasures {
+  function offered(name: string, measures: number[]) {
+    const variation = variations.find((candidate) => candidate.name.trim().toLowerCase() === name)
+    if (!variation) return measures
+
+    const active = new Set(variation.variation_options.map((option) => Number(option.value)))
+    return measures.filter((measure) => active.has(measure))
+  }
+
+  return {
+    spheres: offered('esfera', sphereOptions),
+    cylinders: offered('cilindro', cylinderOptions),
+  }
+}

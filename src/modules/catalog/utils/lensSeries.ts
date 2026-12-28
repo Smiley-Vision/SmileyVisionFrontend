@@ -74,17 +74,31 @@ export function getDistinctLensValues(items: ProductItem[]): {
   }
 }
 
-export function findLensItemBySphereCylinder(
+/**
+ * The item with the given measures or, if there is none, the one that keeps the `fixed` measure
+ * and is closest in the other.
+ */
+export function findClosestLensItem(
   items: ProductItem[],
-  sphere: number,
-  cylinder: number,
+  measures: LensValues,
+  fixed: keyof LensValues,
 ): ProductItem | null {
-  return (
-    items.find((item) => {
-      const parsedLens = parseLensSku(item.SKU)
-      return parsedLens !== null && parsedLens.sphere === sphere && parsedLens.cylinder === cylinder
-    }) ?? null
-  )
+  const other = fixed === 'sphere' ? 'cylinder' : 'sphere'
+  let closest: ProductItem | null = null
+  let closestDistance = Infinity
+
+  for (const item of items) {
+    const parsedLens = parseLensSku(item.SKU)
+    if (parsedLens?.[fixed] !== measures[fixed]) continue
+
+    const distance = Math.abs(parsedLens[other] - measures[other])
+    if (distance < closestDistance) {
+      closest = item
+      closestDistance = distance
+    }
+  }
+
+  return closest
 }
 
 function chooseRepresentativeItem(items: ProductItem[]): ProductItem | null {

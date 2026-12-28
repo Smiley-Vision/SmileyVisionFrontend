@@ -2,12 +2,14 @@ import { computed, ref } from 'vue'
 
 import { useProductItems } from '@/modules/admin-products/composables/useProductItems'
 import type { ProductItem } from '@/modules/admin-products/interfaces/ProductItem'
+import { getProductArchivePreviewService } from '@/modules/admin-products/services/archivingService'
 import {
   updateItemImageService,
   updateItemPriceService,
 } from '@/modules/admin-products/services/productItemService'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
+import { formatLensValue, parseLensSku } from '@/modules/core/utils/productApiAdapters'
 
 const backendUrl = import.meta.env.VITE_BACKEND_BASE
 
@@ -23,6 +25,7 @@ export function useEditProductItems(productId: number) {
   const isLoading = ref(true)
   const isSubmitting = ref(false)
   const hasError = ref(false)
+  const archivedCount = ref(0)
 
   const itemPrice = ref(0)
   const initialPrice = ref(0)
@@ -69,6 +72,57 @@ export function useEditProductItems(productId: number) {
   function selectLensSeries(seriesKey: string) {
     items.selectedLensSeriesKey.value = seriesKey
     refreshFieldsFromSelection()
+  }
+
+  /** What tells an item apart from the others of its product; empty when it is the only one. */
+  function getItemDetail(item: ProductItem): string {
+    if (!isLensProduct.value) {
+      return items.isFrameProduct.value ? items.getItemSubtitle(item) : ''
+    }
+
+    const measures = parseLensSku(item.SKU)
+    return measures
+      ? `Esfera ${formatLensValue(measures.sphere)}, Cilindro ${formatLensValue(measures.cylinder)}`
+      : item.SKU
+  }
+
+  /** Items of the selected series, to pick one: they are edited together but archived one by one. */
+  const lensOptions = computed(() =>
+    (selectedLensSeries.value?.items ?? [])
+      .map((item) => ({ item, label: getItemDetail(item), measures: parseLensSku(item.SKU) }))
+      .sort(
+        (left, right) =>
+          (left.measures?.sphere ?? 0) - (right.measures?.sphere ?? 0) ||
+          (right.measures?.cylinder ?? 0) - (left.measures?.cylinder ?? 0),
+      ),
+  )
+
+  /** Takes out an item that was just archived; what was being edited in its series stays. */
+  function removeItem(itemId: number) {
+    const seriesKey = items.selectedLensSeriesKey.value
+    items.removeItem(itemId)
+    archivedCount.value += 1
+
+    const isSameSeries = isLensProduct.value && items.selectedLensSeriesKey.value === seriesKey
+    if (!isSameSeries) refreshFieldsFromSelection()
+  }
+
+  /** Undoes `removeItem`. */
+  function restoreItem(item: ProductItem) {
+    const wasEmpty = !items.hasProductItems.value
+    items.restoreItem(item)
+    archivedCount.value = Math.max(0, archivedCount.value - 1)
+
+    if (wasEmpty) refreshFieldsFromSelection()
+  }
+
+  /** Only informative, so the panel works without it. */
+  async function loadArchivedCount() {
+    try {
+      archivedCount.value = (await getProductArchivePreviewService(productId)).archived_items_count
+    } catch {
+      archivedCount.value = 0
+    }
   }
 
   function onImageSelected(file: File) {
@@ -137,16 +191,8 @@ export function useEditProductItems(productId: number) {
     hasError.value = false
 
     try {
-      await items.load()
+      await Promise.all([items.load(), loadArchivedCount()])
       refreshFieldsFromSelection()
-
-      if (!items.hasProductItems.value) {
-        notify(
-          'warn',
-          'Atención',
-          'Este producto no tiene variantes/SKU asociados. No se puede editar ítems.',
-        )
-      }
     } catch (error) {
       hasError.value = true
       notify(
@@ -173,6 +219,11 @@ export function useEditProductItems(productId: number) {
     selectedProductItem,
     selectedProductItemId: items.selectedProductItemId,
     getItemSubtitle: items.getItemSubtitle,
+    getItemDetail,
+    lensOptions,
+    removeItem,
+    restoreItem,
+    archivedCount,
     itemPrice,
     isFormModified,
     currentImageSrc,

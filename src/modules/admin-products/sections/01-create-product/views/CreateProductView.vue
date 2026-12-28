@@ -14,6 +14,7 @@ import CreateProductBaseFields from '../components/CreateProductBaseFields.vue'
 import CreateProductCategoryPicker from '../components/CreateProductCategoryPicker.vue'
 import { useCreateProductForm } from '../composables/useCreateProductForm'
 import type { FrameFieldsHandle } from '../composables/useFrameVariants'
+import { getLensMeasures } from '../utils/lensOptions'
 
 const baseFieldsRef = ref<InstanceType<typeof CreateProductBaseFields> | null>(null)
 const frameFieldsRef = ref<FrameFieldsHandle | null>(null)
@@ -121,6 +122,7 @@ onMounted(catalog.loadCategories)
           <CreateLensSeriesList
             v-if="selectedTypeSlug === 'micas'"
             :series="lensSeries.series"
+            :measures="getLensMeasures(catalog.productVariations.value)"
             :row-errors="lensSeries.rowErrors.value"
             :overlap-warnings="lensSeries.overlapWarnings.value"
             :base-image-preview-url="baseFieldsRef?.previewUrl ?? null"

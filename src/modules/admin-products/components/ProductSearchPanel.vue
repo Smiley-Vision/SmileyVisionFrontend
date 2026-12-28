@@ -53,13 +53,6 @@ function onPageChange(event: PageState) {
   setPage(event.page + 1)
 }
 
-/** Reloads the current page, e.g. after a product was deleted. */
-function refresh() {
-  setPage(pagination.value.current_page)
-}
-
-defineExpose({ refresh })
-
 onMounted(init)
 </script>
 

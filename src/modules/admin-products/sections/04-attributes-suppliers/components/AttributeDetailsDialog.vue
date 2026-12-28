@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import vTooltip from 'primevue/tooltip'
 import { computed, toRef } from 'vue'
 
 import type { Variation } from '@/modules/admin-products/interfaces/Variation'
 
+import { type AttributeValue, useArchiveValue } from '../composables/useArchiveValue'
 import { useNewAttributeValues } from '../composables/useNewAttributeValues'
 import { attributeTypeLabel } from '../utils/attributeType'
+import ArchiveValueDialog from './ArchiveValueDialog.vue'
 import ValueRowsEditor from './ValueRowsEditor.vue'
 
 /**
  * Details of an attribute (RF-ATR-004): name, category, type and values. New values are written
- * below the current ones and saved with "Aceptar" (RF-ATR-005). Archiving a value is drawn but
- * not wired yet.
+ * below the current ones and saved with "Aceptar" (RF-ATR-005). Each current value can be archived
+ * (RF-ATR-007), which can be undone even after closing the dialog.
  */
 const props = defineProps<{
   attribute: Variation | null
@@ -20,6 +23,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: []
   updated: [attribute: Variation]
+  valueArchived: [value: AttributeValue]
+  valueRestored: [value: AttributeValue]
 }>()
 
 const attributeType = computed(() =>
@@ -30,6 +35,18 @@ const { values, isSubmitting, canAddValues, canSubmit, submit } = useNewAttribut
   toRef(props, 'attribute'),
 )
 const { rows, rowErrors, listError, add, remove, update } = values
+
+const {
+  isOpen: isArchiveOpen,
+  isSubmitting: isArchiving,
+  target: archiveTarget,
+  preview: archivePreview,
+  open: openArchive,
+  confirm: confirmArchive,
+} = useArchiveValue(
+  (value) => emit('valueArchived', value),
+  (value) => emit('valueRestored', value),
+)
 
 async function onSubmit() {
   const updated = await submit()
@@ -42,6 +59,7 @@ async function onSubmit() {
     :visible="attribute !== null"
     modal
     dismissable-mask
+    :close-on-escape="!isArchiveOpen"
     :draggable="false"
     :style="{ width: '34rem' }"
     :breakpoints="{ '640px': '92vw' }"
@@ -88,12 +106,13 @@ async function onSubmit() {
           >
             <span class="text-slate-700">{{ option.value }}</span>
             <button
+              v-tooltip.left="'Archivar valor'"
               type="button"
               class="flex size-9 items-center justify-center rounded-lg bg-red-500 text-red-50 transition-colors hover:bg-red-600"
               :aria-label="`Archivar valor ${option.value}`"
-              :title="`Archivar valor ${option.value}`"
+              @click="openArchive({ attribute, option })"
             >
-              <i class="pi pi-inbox" aria-hidden="true" />
+              <i class="pi pi-box" aria-hidden="true" />
             </button>
           </li>
         </ul>
@@ -134,4 +153,15 @@ async function onSubmit() {
       />
     </form>
   </Dialog>
+
+  <ArchiveValueDialog
+    v-model:visible="isArchiveOpen"
+    :value-name="
+      archiveTarget ? `${archiveTarget.attribute.name}: ${archiveTarget.option.value}` : ''
+    "
+    :category-name="categoryName"
+    :preview="archivePreview"
+    :is-submitting="isArchiving"
+    @confirm="confirmArchive"
+  />
 </template>

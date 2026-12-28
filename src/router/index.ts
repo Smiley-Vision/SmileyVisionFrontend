@@ -13,9 +13,11 @@ import { identityRoutes } from './modules/identity.routes'
 import { marketingRoutes } from './modules/marketing.routes'
 import { ordersRoutes } from './modules/orders.routes'
 import { registrationRoutes } from './modules/registration.routes'
+import { scrollBehavior } from './scrollBehavior'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior,
   routes: [
     ...marketingRoutes,
     ...identityRoutes,
