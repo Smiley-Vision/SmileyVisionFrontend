@@ -14,7 +14,7 @@ import { getArchivedVariationOptionsService } from '../services/archiveService'
 import { toOptions } from '../utils/archive'
 
 /** Archived attribute values and the items they affect (RF-ATR-011). */
-const { categories, attributes } = useArchiveFilterOptions()
+const { categories, attributes, load: loadFilterOptions } = useArchiveFilterOptions()
 
 const {
   entries,
@@ -35,6 +35,12 @@ const {
 })
 
 const recovering = shallowRef<ArchivedEntity | null>(null)
+
+/** Recovering the last value of an attribute leaves nothing to filter by it. */
+function onRecovered() {
+  void load()
+  void loadFilterOptions()
+}
 </script>
 
 <template>
@@ -89,5 +95,5 @@ const recovering = shallowRef<ArchivedEntity | null>(null)
     </ArchivedListPanel>
   </AdminPage>
 
-  <RecoverDialog v-model:target="recovering" @recovered="load" />
+  <RecoverDialog v-model:target="recovering" @recovered="onRecovered" />
 </template>

@@ -25,7 +25,7 @@ export function useArchivedToast() {
     async function runUndo() {
       try {
         await undo()
-        notify('success', 'Archivado deshecho', 'Vuelve a estar disponible en la tienda.')
+        notify('success', 'Archivado deshecho', 'Vuelve a estar disponible.')
         onUndone()
       } catch (error) {
         notify('error', 'No se pudo deshacer', firstProblemMessage(error as ApiProblemDetails))

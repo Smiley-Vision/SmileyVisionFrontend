@@ -3,12 +3,12 @@ import { computed } from 'vue'
 
 import ArchiveConfirmDialog from '@/modules/admin-products/components/ArchiveConfirmDialog.vue'
 import ArchiveConfirmNote from '@/modules/admin-products/components/ArchiveConfirmNote.vue'
-import type { ProductArchivePreview } from '@/modules/admin-products/services/archivingService'
-import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
+import type { ItemsArchivePreview } from '@/modules/admin-products/services/archivingService'
+import { alreadyArchivedLabel, itemsLabel } from '@/modules/admin-products/utils/countLabel'
 
 const props = defineProps<{
   productName: string
-  preview: ProductArchivePreview | null
+  preview: ItemsArchivePreview | null
   /** In the items, which are archived too. */
   hasUnsavedChanges: boolean
   isSubmitting: boolean
@@ -56,11 +56,7 @@ const confirmLabel = computed(() =>
       <ArchiveConfirmNote tone="info">
         Podrá consultarlos y recuperarlos en <strong>Archivados → Productos</strong>.
         <template v-if="preview?.archived_items_count">
-          {{
-            preview.archived_items_count === 1
-              ? 'Otro ítem ya estaba archivado y conservará su motivo.'
-              : `Otros ${itemsLabel(preview.archived_items_count)} ya estaban archivados y conservarán sus motivos.`
-          }}
+          {{ alreadyArchivedLabel(preview.archived_items_count) }}
         </template>
       </ArchiveConfirmNote>
     </template>

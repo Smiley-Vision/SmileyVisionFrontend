@@ -6,12 +6,13 @@ import Select from 'primevue/select'
 import ImagePickerButton from '@/modules/admin-products/components/ImagePickerButton.vue'
 
 import type { LensSeriesRow } from '../composables/useLensSeries'
-import { cylinderOptions, sphereOptions } from '../utils/lensOptions'
+import type { LensMeasures } from '../utils/lensOptions'
 
 withDefaults(
   defineProps<{
     series: LensSeriesRow
     label: string
+    measures: LensMeasures
     errors?: string[]
     baseImagePreviewUrl?: string | null
     removable?: boolean
@@ -59,19 +60,19 @@ defineEmits<{
         </div>
         <div>
           <label class="mb-1 block font-medium text-sky-700">Esfera desde</label>
-          <Select v-model="series.sphereMin" :options="sphereOptions" fluid />
+          <Select v-model="series.sphereMin" :options="measures.spheres" fluid />
         </div>
         <div>
           <label class="mb-1 block font-medium text-sky-700">Esfera hasta</label>
-          <Select v-model="series.sphereMax" :options="sphereOptions" fluid />
+          <Select v-model="series.sphereMax" :options="measures.spheres" fluid />
         </div>
         <div>
           <label class="mb-1 block font-medium text-sky-700">Cilindro desde</label>
-          <Select v-model="series.cylinderMin" :options="cylinderOptions" fluid />
+          <Select v-model="series.cylinderMin" :options="measures.cylinders" fluid />
         </div>
         <div>
           <label class="mb-1 block font-medium text-sky-700">Cilindro hasta</label>
-          <Select v-model="series.cylinderMax" :options="cylinderOptions" fluid />
+          <Select v-model="series.cylinderMax" :options="measures.cylinders" fluid />
         </div>
       </div>
 

@@ -8,7 +8,8 @@ import type {
   ArchivedProduct,
   ArchivedSupplier,
   ArchivedVariationOption,
-  ProductRecoveryPreview,
+  ItemsRecoveryPreview,
+  SupplierRecoveryPreview,
 } from '../interfaces/Archive'
 
 interface ApiItemResponse<T> {
@@ -70,6 +71,22 @@ export async function getArchivedEntitiesService(params: ArchiveListParams) {
 
 export async function getProductRecoveryPreviewService(productId: number) {
   return (
-    await smileyApi.get<ApiItemResponse<ProductRecoveryPreview>>(`/products/${productId}/recover`)
+    await smileyApi.get<ApiItemResponse<ItemsRecoveryPreview>>(`/products/${productId}/recover`)
+  ).data.data
+}
+
+export async function getValueRecoveryPreviewService(optionId: number) {
+  return (
+    await smileyApi.get<ApiItemResponse<ItemsRecoveryPreview>>(
+      `/variations/options/${optionId}/recover`,
+    )
+  ).data.data
+}
+
+export async function getSupplierRecoveryPreviewService(categoryId: number, supplierId: number) {
+  return (
+    await smileyApi.get<ApiItemResponse<SupplierRecoveryPreview>>(
+      `/categories/${categoryId}/suppliers/${supplierId}/recover`,
+    )
   ).data.data
 }

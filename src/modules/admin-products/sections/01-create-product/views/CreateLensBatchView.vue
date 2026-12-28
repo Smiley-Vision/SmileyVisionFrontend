@@ -13,6 +13,7 @@ import { useAppToast } from '@/modules/core/composables/useAppToast'
 
 import CreateLensSeriesFields from '../components/CreateLensSeriesFields.vue'
 import { useLensSeries } from '../composables/useLensSeries'
+import { getLensMeasures } from '../utils/lensOptions'
 
 const notify = useAppToast()
 const catalog = useProductCatalog()
@@ -27,11 +28,14 @@ const batchResult = ref<{
   created: number
   skipped: number
   archived: number
+  archivedMeasures: number
   total: number
 } | null>(null)
 
 const series = computed(() => lensSeries.series[0])
 const seriesErrors = computed(() => lensSeries.rowErrors.value[0] ?? [])
+
+const measures = computed(() => getLensMeasures(catalog.productVariations.value))
 
 const canSubmit = computed(
   () => !isSubmitting.value && selectedProductId.value !== null && lensSeries.isValid.value,
@@ -42,6 +46,7 @@ async function loadMicasProducts() {
 
   if (!micasCategory) return
 
+  void catalog.loadProductVariations(micasCategory.id)
   const response = await getProductsByCategoryService(micasCategory.id)
 
   micasProducts.value = response.data
@@ -68,18 +73,22 @@ async function submitBatch() {
       image: series.value.image,
     })
 
+    const { archived_measures_count: archivedMeasures } = response.data
+    const existing = response.data.skipped_count - archivedMeasures
+
     batchResult.value = {
       productId: response.data.product.id,
       created: response.data.created_count,
-      skipped: response.data.skipped_count,
+      skipped: existing,
       archived: response.data.archived_count,
+      archivedMeasures,
       total: response.data.total_count,
     }
 
     notify(
       'success',
       'Serie agregada',
-      `Se crearon ${response.data.created_count} ítems. ${response.data.skipped_count} ya existían.`,
+      `Se crearon ${response.data.created_count} ítems. ${existing} ya existían.`,
       7000,
     )
 
@@ -142,6 +151,7 @@ onMounted(async () => {
 
       <CreateLensSeriesFields
         :series="series"
+        :measures="measures"
         label="Nueva serie"
         :errors="seriesErrors"
         @select-image="(file) => lensSeries.setSeriesImage(0, file)"
@@ -165,6 +175,9 @@ onMounted(async () => {
       <div class="text-sm text-emerald-800">Ítems creados: {{ batchResult.created }}</div>
       <div class="text-sm text-emerald-800">Ítems ya existentes: {{ batchResult.skipped }}</div>
       <div class="text-sm text-emerald-800">Combinaciones procesadas: {{ batchResult.total }}</div>
+      <div v-if="batchResult.archivedMeasures" class="text-sm text-emerald-800">
+        Omitidos por usar una medida archivada: {{ batchResult.archivedMeasures }}
+      </div>
       <ArchiveConfirmNote v-if="batchResult.archived" tone="warning">
         {{
           batchResult.archived === 1

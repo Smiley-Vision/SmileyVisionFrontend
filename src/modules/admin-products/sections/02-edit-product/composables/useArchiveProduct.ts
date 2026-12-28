@@ -1,8 +1,9 @@
 import { ref } from 'vue'
 
+import { useArchivedToast } from '@/modules/admin-products/composables/useArchivedToast'
 import type { Product } from '@/modules/admin-products/interfaces/Product'
 import {
-  type ProductArchivePreview,
+  type ItemsArchivePreview,
   archiveProductService,
   getProductArchivePreviewService,
   recoverProductService,
@@ -10,8 +11,6 @@ import {
 import { itemsLabel } from '@/modules/admin-products/utils/countLabel'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
-
-import { useArchivedToast } from './useArchivedToast'
 
 /** Archives a base product, after showing how many items go with it (RF-PROD-002). */
 export function useArchiveProduct(
@@ -25,7 +24,7 @@ export function useArchiveProduct(
   const isOpen = ref(false)
   const isSubmitting = ref(false)
   /** Null while loading. */
-  const preview = ref<ProductArchivePreview | null>(null)
+  const preview = ref<ItemsArchivePreview | null>(null)
 
   async function open() {
     preview.value = null

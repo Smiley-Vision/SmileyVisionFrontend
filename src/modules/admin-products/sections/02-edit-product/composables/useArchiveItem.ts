@@ -1,5 +1,6 @@
 import { ref, shallowRef } from 'vue'
 
+import { useArchivedToast } from '@/modules/admin-products/composables/useArchivedToast'
 import type { ProductItem } from '@/modules/admin-products/interfaces/ProductItem'
 import {
   archiveItemService,
@@ -7,8 +8,6 @@ import {
 } from '@/modules/admin-products/services/archivingService'
 import { type ApiProblemDetails, firstProblemMessage } from '@/modules/core/api/apiProblem'
 import { useAppToast } from '@/modules/core/composables/useAppToast'
-
-import { useArchivedToast } from './useArchivedToast'
 
 /** Archives one item of a product, after confirming it (RF-PROD-014). */
 export function useArchiveItem(

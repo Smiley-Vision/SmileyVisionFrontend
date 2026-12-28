@@ -15,6 +15,8 @@ import { useAppToast } from '@/modules/core/composables/useAppToast'
 import { getCategorySlug } from '@/modules/core/utils/productApiAdapters'
 
 import type { CategoryOption } from '../utils/categoryDots'
+import type { CategorySupplier } from './useArchiveSupplier'
+import type { AttributeValue } from './useArchiveValue'
 
 export interface CategoryCatalog {
   slug: ProductCategorySlug
@@ -129,15 +131,50 @@ export function useAttributesSuppliers() {
     if (attributes && index !== -1) attributes[index] = attribute
   }
 
-  /** A supplier just added to the category, kept in alphabetical order. */
-  function addSupplier(categoryId: number, supplier: Supplier) {
+  const findAttribute = ({ id, category_id }: Variation) =>
+    attributesOf(category_id).find((candidate) => candidate.id === id)
+
+  /** A value just archived. The attribute is changed in place, so its open details follow. */
+  function removeValue({ attribute, option }: AttributeValue) {
+    const current = findAttribute(attribute)
+    if (!current) return
+
+    current.variation_options = current.variation_options.filter(({ id }) => id !== option.id)
+  }
+
+  /** A value whose archiving was undone, back in its place (they are listed as created). */
+  function restoreValue({ attribute, option }: AttributeValue) {
+    const current = findAttribute(attribute)
+    if (!current) return
+
+    current.variation_options = [...current.variation_options, option].sort((a, b) => a.id - b.id)
+  }
+
+  /** Puts a supplier in the category's list, in alphabetical order. */
+  function insertSupplier(categoryId: number, supplier: Supplier) {
     const catalog = catalogOf(categoryId)
     if (!catalog) return
 
     catalog.suppliers = [...catalog.suppliers, supplier].sort((a, b) =>
       a.name.localeCompare(b.name, 'es'),
     )
+  }
+
+  /** A supplier just added to the category. */
+  function addSupplier(categoryId: number, supplier: Supplier) {
+    insertSupplier(categoryId, supplier)
     showCategory(categoryId)
+  }
+
+  /** A supplier just archived in the category. */
+  function removeSupplier({ category, supplier }: CategorySupplier) {
+    const catalog = catalogOf(category.id)
+    if (catalog) catalog.suppliers = catalog.suppliers.filter(({ id }) => id !== supplier.id)
+  }
+
+  /** A supplier whose archiving was undone. */
+  function restoreSupplier({ category, supplier }: CategorySupplier) {
+    insertSupplier(category.id, supplier)
   }
 
   return {
@@ -153,6 +190,10 @@ export function useAttributesSuppliers() {
     categoriesOfSupplier,
     addAttribute,
     replaceAttribute,
+    removeValue,
+    restoreValue,
     addSupplier,
+    removeSupplier,
+    restoreSupplier,
   }
 }

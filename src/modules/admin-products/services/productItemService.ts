@@ -39,6 +39,8 @@ interface LensBatchResult {
   skipped_count: number
   /** How many of the skipped ones exist but are archived. */
   archived_count: number
+  /** How many of the skipped ones were not created because their sphere or cylinder is archived. */
+  archived_measures_count: number
   total_count: number
 }
 

@@ -12,6 +12,7 @@ import CatalogPanel from '../components/CatalogPanel.vue'
 import NewAttributeDialog from '../components/NewAttributeDialog.vue'
 import NewSupplierDialog from '../components/NewSupplierDialog.vue'
 import SupplierDetailsDialog from '../components/SupplierDetailsDialog.vue'
+import type { CategorySupplier } from '../composables/useArchiveSupplier'
 import { useAttributesSuppliers } from '../composables/useAttributesSuppliers'
 import { CATEGORY_DOT_CLASSES } from '../utils/categoryDots'
 
@@ -28,7 +29,11 @@ const {
   categoriesOfSupplier,
   addAttribute,
   replaceAttribute,
+  removeValue,
+  restoreValue,
   addSupplier,
+  removeSupplier,
+  restoreSupplier,
 } = useAttributesSuppliers()
 
 const isHelpVisible = ref(false)
@@ -41,6 +46,11 @@ const selectedSupplier = ref<Supplier | null>(null)
 function onAttributeUpdated(attribute: Variation) {
   replaceAttribute(attribute)
   selectedAttribute.value = attribute
+}
+
+function onSupplierArchived(target: CategorySupplier) {
+  selectedSupplier.value = null
+  removeSupplier(target)
 }
 
 const plural = (count: number, singular: string, pluralForm: string) =>
@@ -153,11 +163,15 @@ const supplierDetail = (supplier: Supplier) =>
       :category-name="activeCatalog?.category.name ?? ''"
       @close="selectedAttribute = null"
       @updated="onAttributeUpdated"
+      @value-archived="removeValue"
+      @value-restored="restoreValue"
     />
     <SupplierDetailsDialog
       :supplier="selectedSupplier"
-      :category-name="activeCatalog?.category.name ?? ''"
+      :category="activeCatalog?.category ?? null"
       @close="selectedSupplier = null"
+      @archived="onSupplierArchived"
+      @restored="restoreSupplier"
     />
     <NewAttributeDialog
       v-model:visible="isNewAttributeVisible"

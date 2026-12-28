@@ -14,12 +14,13 @@ admin-products/
     SectionTabs.vue            #   pestañas de una vista; la vista guarda la activa en la URL
     ImagePickerButton.vue
     AdminProductActionIcon.vue
-    ArchiveConfirmDialog.vue   #   confirmación con resumen para archivar (02) y recuperar (05)
+    ArchiveConfirmDialog.vue   #   confirmación con resumen para archivar (02, 04) y recuperar (05)
     ArchiveConfirmNote.vue     #   avisos de esa confirmación (y de otras vistas)
     HelpIconButton.vue         #   "i" junto al título que abre la ayuda de la sección
   composables/                 # compartidos por 2+ secciones
     useProductCatalog.ts       #   categorías, proveedores, variaciones
     useAdminProductSearch.ts   #   estado de ProductSearchPanel, guardado en la URL
+    useArchivedToast.ts        #   aviso de archivado con "Deshacer" y "Ver en Archivados" (02 y 04)
     useProductItems.ts         #   carga un producto con sus ítems y la selección actual
   utils/countLabel.ts          #   "1 ítem", "3 ítems"...
   services/  interfaces/       # API y tipos del dominio producto, compartidos
